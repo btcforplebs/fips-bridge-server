@@ -184,7 +184,16 @@ containers on the host network (`docker-compose.host.yml`): Pi-hole on
 `fips0` only, Unbound on loopback (or, `--lite`, Unbound alone on the node's
 mesh address, never on the public interface). No FIPS container and no
 dashboard. It never reads or changes `/etc/fips/fips.yaml` and never restarts
-`fips.service`. On a first run it adopts any ufw rules commented
+`fips.service`, so set this in `/etc/fips/fips.yaml` yourself and restart
+`fips.service` once:
+
+```yaml
+node:
+  session:
+    idle_timeout_secs: 900   # match the FIPS DNS app; the 90 s default drops a quiet phone's DNS
+```
+
+On a first run it adopts any ufw rules commented
 `fips-dns allow` into `cfg/allow.list`, so nobody loses DNS. Then:
 
 ```bash
