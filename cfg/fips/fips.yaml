@@ -4,6 +4,12 @@
 node:
   identity:
     persistent: true
+  # Keep an idle session 900 s, as the FIPS DNS app does on the phone. At the
+  # FIPS default of 90 s the server drops a quiet phone's session first and
+  # then silently discards its DNS packets until the phone's next rekey
+  # (up to ~2 min of lost lookups).
+  session:
+    idle_timeout_secs: 900
   # With an uplink below, keep the node off Nostr: the peers are dialled
   # straight by address, so no rendezvous is needed. Uncomment with peers:.
   # rendezvous:
