@@ -24,6 +24,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/netip"
 	"strconv"
 	"strings"
 	"sync"
@@ -34,8 +35,11 @@ const (
 	httpAuthKind  = 27235
 	challengeTTL  = 2 * time.Minute
 	eventSkew     = 60 * time.Second
-	maxChallenges = 64
-	maxAuthHeader = 8 << 10
+	maxChallenges = 256
+	// Live challenges one client address may hold. A real login asks once;
+	// the cap stops one LAN machine from evicting everyone else's.
+	maxChallengesPerIP = 4
+	maxAuthHeader      = 8 << 10
 )
 
 type nostrEvent struct {
@@ -180,15 +184,38 @@ func parseAuthHeader(h string) (*nostrEvent, error) {
 // challenges are the one-time nonces handed out and not yet presented.
 type challenges struct {
 	mu  sync.Mutex
-	m   map[string]time.Time // nonce -> expiry
+	m   map[string]challenge // nonce -> who asked, and when it dies
 	now func() time.Time
 }
 
-func newChallenges(now func() time.Time) *challenges {
-	return &challenges{m: map[string]time.Time{}, now: now}
+type challenge struct {
+	exp  time.Time
+	addr netip.Addr
 }
 
-func (c *challenges) issue() string {
+func newChallenges(now func() time.Time) *challenges {
+	return &challenges{m: map[string]challenge{}, now: now}
+}
+
+// oldest returns the live nonce closest to expiry, among those from addr
+// (or among all, for an invalid addr).
+func (c *challenges) oldest(addr netip.Addr) (string, int) {
+	var key string
+	var exp time.Time
+	n := 0
+	for k, v := range c.m {
+		if addr.IsValid() && v.addr != addr {
+			continue
+		}
+		n++
+		if key == "" || v.exp.Before(exp) {
+			key, exp = k, v.exp
+		}
+	}
+	return key, n
+}
+
+func (c *challenges) issue(addr netip.Addr) string {
 	var b [32]byte
 	if _, err := rand.Read(b[:]); err != nil {
 		panic(err)
@@ -197,24 +224,24 @@ func (c *challenges) issue() string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	now := c.now()
-	for k, exp := range c.m {
-		if now.After(exp) {
+	for k, v := range c.m {
+		if now.After(v.exp) {
 			delete(c.m, k)
 		}
 	}
-	// Full of live nonces (someone asking over and over): drop the one
-	// closest to expiry. A real login asks once and answers within seconds.
-	for len(c.m) >= maxChallenges {
-		var oldest string
-		var oldestExp time.Time
-		for k, exp := range c.m {
-			if oldest == "" || exp.Before(oldestExp) {
-				oldest, oldestExp = k, exp
-			}
+	// One address asking over and over only ever evicts its own nonces.
+	for {
+		k, n := c.oldest(addr)
+		if n < maxChallengesPerIP {
+			break
 		}
-		delete(c.m, oldest)
+		delete(c.m, k)
 	}
-	c.m[nonce] = now.Add(challengeTTL)
+	for len(c.m) >= maxChallenges {
+		k, _ := c.oldest(netip.Addr{})
+		delete(c.m, k)
+	}
+	c.m[nonce] = challenge{exp: now.Add(challengeTTL), addr: addr}
 	return nonce
 }
 
@@ -223,9 +250,9 @@ func (c *challenges) issue() string {
 func (c *challenges) take(nonce string) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	exp, ok := c.m[nonce]
+	v, ok := c.m[nonce]
 	delete(c.m, nonce)
-	return ok && !c.now().After(exp)
+	return ok && !c.now().After(v.exp)
 }
 
 // verifyLogin checks a login event against the URL it was POSTed to. The

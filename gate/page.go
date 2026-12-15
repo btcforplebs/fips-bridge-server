@@ -50,9 +50,14 @@ const loginJS = `"use strict";
 (function () {
   const msg = document.getElementById("msg");
   const say = (t, err) => { msg.textContent = t; msg.className = err ? "err" : ""; };
+  // Resolve next the way the browser will, then keep only same-origin
+  // paths: string checks miss tricks like "/%09/evil.example".
   const next = (() => {
-    const n = new URLSearchParams(location.search).get("next") || "/";
-    return n.startsWith("/") && !n.startsWith("//") && !n.startsWith("/\\") && !n.startsWith("/_gate/") ? n : "/";
+    try {
+      const u = new URL(new URLSearchParams(location.search).get("next") || "/", location.origin);
+      if (u.origin !== location.origin || u.pathname.startsWith("/_gate/")) return "/";
+      return u.pathname + u.search + u.hash;
+    } catch (e) { return "/"; }
   })();
   let manual = null;
 

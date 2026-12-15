@@ -499,3 +499,69 @@ func TestForgedCookieIsRefused(t *testing.T) {
 		t.Fatalf("forged cookie: %d", w.Code)
 	}
 }
+
+// --- review fixes (Tron, #67) ---------------------------------------------
+
+// Cookies ignore the port, so a page on another port of this address is
+// same-site and its requests carry the gate cookie. The gate itself must
+// refuse them, not rely on the upstreams.
+func TestCrossPortRequestsAreRefused(t *testing.T) {
+	r := newRig(t)
+	c := r.login()
+	r.hub.last = nil
+	for name, mod := range map[string]func(*http.Request){
+		"Sec-Fetch-Site same-site":  func(req *http.Request) { req.Header.Set("Sec-Fetch-Site", "same-site") },
+		"Sec-Fetch-Site cross-site": func(req *http.Request) { req.Header.Set("Sec-Fetch-Site", "cross-site") },
+		"Origin other port":         func(req *http.Request) { req.Header.Set("Origin", "http://192.168.4.82:8090") },
+	} {
+		w := r.do("POST", "/devices/add", func(req *http.Request) { withCookie(c)(req); mod(req) })
+		if w.Code != http.StatusForbidden {
+			t.Errorf("%s: %d", name, w.Code)
+		}
+	}
+	if r.hub.last != nil {
+		t.Fatal("a cross-port request reached the hub")
+	}
+	for _, site := range []string{"same-origin", "none"} {
+		w := r.do("GET", "/", func(req *http.Request) { withCookie(c)(req); req.Header.Set("Sec-Fetch-Site", site) })
+		if w.Code != 200 {
+			t.Errorf("Sec-Fetch-Site %s: %d", site, w.Code)
+		}
+	}
+}
+
+func TestSessionIsBoundToClientAddress(t *testing.T) {
+	r := newRig(t)
+	c := r.login()
+	w := r.do("GET", "/", func(req *http.Request) { withCookie(c)(req); req.RemoteAddr = "192.168.4.99:4000" })
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("cookie from another address: %d", w.Code)
+	}
+}
+
+func TestClientAddressHeadersAreDropped(t *testing.T) {
+	r := newRig(t)
+	c := r.login()
+	r.do("GET", "/", func(req *http.Request) {
+		withCookie(c)(req)
+		req.Header.Set("X-Real-IP", "127.0.0.1")
+		req.Header.Set("X-Forwarded-For", "127.0.0.1")
+		req.Header.Set("Forwarded", "for=127.0.0.1")
+	})
+	for _, h := range []string{"X-Real-IP", "X-Forwarded-For", "Forwarded"} {
+		if v := r.hub.last.Header.Get(h); v != "" {
+			t.Errorf("hub saw %s: %q", h, v)
+		}
+	}
+}
+
+func TestOneAddressCannotEvictAnothersChallenge(t *testing.T) {
+	r := newRig(t)
+	u := r.challenge() // the owner, from 192.168.4.20
+	for i := 0; i < 2*maxChallenges; i++ {
+		r.do("GET", "/_gate/challenge", func(req *http.Request) { req.RemoteAddr = "192.168.4.66:1" })
+	}
+	if w := r.post(u, r.event(r.owner, u, "POST", r.clock)); w.Code != http.StatusNoContent {
+		t.Fatalf("owner's challenge after a flood from another address: %d %s", w.Code, w.Body)
+	}
+}

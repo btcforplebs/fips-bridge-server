@@ -134,8 +134,15 @@ func (c *config) origin() string { return "http://" + c.listen.String() }
 
 type sessions struct {
 	mu  sync.Mutex
-	m   map[string]time.Time // sha256(cookie) -> expiry
+	m   map[string]session // sha256(cookie) -> session
 	now func() time.Time
+}
+
+// session is bound to the address that logged in: a cookie that leaks to
+// another machine is worth nothing there.
+type session struct {
+	exp  time.Time
+	addr netip.Addr
 }
 
 func sessionKey(tok string) string {
@@ -143,7 +150,7 @@ func sessionKey(tok string) string {
 	return hex.EncodeToString(h[:])
 }
 
-func (s *sessions) create(ttl time.Duration) string {
+func (s *sessions) create(ttl time.Duration, addr netip.Addr) string {
 	var b [32]byte
 	if _, err := rand.Read(b[:]); err != nil {
 		panic(err)
@@ -152,38 +159,38 @@ func (s *sessions) create(ttl time.Duration) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	now := s.now()
-	for k, exp := range s.m {
-		if now.After(exp) {
+	for k, v := range s.m {
+		if now.After(v.exp) {
 			delete(s.m, k)
 		}
 	}
 	for len(s.m) >= maxSessions {
 		var oldest string
 		var oldestExp time.Time
-		for k, exp := range s.m {
-			if oldest == "" || exp.Before(oldestExp) {
-				oldest, oldestExp = k, exp
+		for k, v := range s.m {
+			if oldest == "" || v.exp.Before(oldestExp) {
+				oldest, oldestExp = k, v.exp
 			}
 		}
 		delete(s.m, oldest)
 	}
-	s.m[sessionKey(tok)] = now.Add(ttl)
+	s.m[sessionKey(tok)] = session{exp: now.Add(ttl), addr: addr}
 	return tok
 }
 
-func (s *sessions) valid(tok string) bool {
+func (s *sessions) valid(tok string, addr netip.Addr) bool {
 	if !isHex(tok, 64) {
 		return false
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	k := sessionKey(tok)
-	exp, ok := s.m[k]
-	if ok && s.now().After(exp) {
+	v, ok := s.m[k]
+	if ok && s.now().After(v.exp) {
 		delete(s.m, k)
 		return false
 	}
-	return ok
+	return ok && v.addr == addr
 }
 
 func (s *sessions) end(tok string) {
@@ -255,7 +262,7 @@ func newGate(cfg *config, now func() time.Time) *gate {
 		cfg:        cfg,
 		now:        now,
 		challenges: newChallenges(now),
-		sessions:   &sessions{m: map[string]time.Time{}, now: now},
+		sessions:   &sessions{m: map[string]session{}, now: now},
 		failures:   &failures{m: map[netip.Addr]*failRec{}, now: now},
 	}
 	g.hub = g.proxy(cfg.hub)
@@ -274,12 +281,13 @@ func (g *gate) proxy(up netip.AddrPort) *httputil.ReverseProxy {
 			// address; to them, the gate is a browser on this computer.
 			r.Out.Host = up.String()
 			stripGateCookie(r.Out.Header)
+			// Rewrite already drops X-Forwarded-*; nothing else a client
+			// sends may claim an address either.
+			r.Out.Header.Del("X-Real-IP")
+			r.Out.Header.Del("Forwarded")
+			// ServeHTTP has already refused any foreign Origin.
 			if o := r.Out.Header.Get("Origin"); o != "" {
-				if strings.EqualFold(o, gateOrigin) {
-					r.Out.Header.Set("Origin", upOrigin)
-				} else {
-					r.Out.Header.Set("Origin", "null")
-				}
+				r.Out.Header.Set("Origin", upOrigin)
 			}
 			if ref := r.Out.Header.Get("Referer"); ref != "" {
 				if rest, ok := cutPrefixFold(ref, gateOrigin); ok {
@@ -375,7 +383,18 @@ func (g *gate) loginURL(nonce string) string {
 	return g.cfg.origin() + "/_gate/login?c=" + nonce
 }
 
+// sameOrigin refuses requests another page started. Cookies ignore the
+// port, so a page on any other port of this address (NV on :8090, say) is
+// "same-site" and its requests carry the gate's SameSite=Strict cookie; only
+// Origin and Sec-Fetch-Site tell them apart. A missing Origin is trusted
+// (curl, a typed URL, top-level GETs); a browser that sends one must send
+// the gate's.
 func (g *gate) sameOrigin(r *http.Request) bool {
+	switch r.Header.Get("Sec-Fetch-Site") {
+	case "", "same-origin", "none":
+	default:
+		return false
+	}
 	o := r.Header.Get("Origin")
 	return o == "" || strings.EqualFold(o, g.cfg.origin())
 }
@@ -416,7 +435,7 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		securityHeaders(w)
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{
-			"url":    g.loginURL(g.challenges.issue()),
+			"url":    g.loginURL(g.challenges.issue(addr)),
 			"method": "POST",
 			"kind":   httpAuthKind,
 			"now":    g.now().Unix(),
@@ -438,8 +457,12 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !g.sameOrigin(r) {
+		http.Error(w, "Refused: this request came from another page.", http.StatusForbidden)
+		return
+	}
 	c, err := r.Cookie(cookieName)
-	if err != nil || !g.sessions.valid(c.Value) {
+	if err != nil || !g.sessions.valid(c.Value, addr) {
 		if (r.Method == http.MethodGet || r.Method == http.MethodHead) && !strings.HasPrefix(r.URL.Path, "/api/") {
 			http.Redirect(w, r, "/_gate/login?next="+url.QueryEscape(r.URL.RequestURI()), http.StatusSeeOther)
 			return
@@ -488,7 +511,7 @@ func (g *gate) login(w http.ResponseWriter, r *http.Request, addr netip.Addr) {
 		return
 	}
 	g.failures.clear(addr)
-	tok := g.sessions.create(g.cfg.session)
+	tok := g.sessions.create(g.cfg.session, addr)
 	http.SetCookie(w, &http.Cookie{
 		Name:     cookieName,
 		Value:    tok,
