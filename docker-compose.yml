@@ -87,7 +87,10 @@ services:
     healthcheck:
       # Exit if this namespace is no longer the owner's (eth0 gone), so the
       # restart policy rejoins the current one; unhealthy until fips0 is up.
-      test: ["CMD-SHELL", "grep -q eth0 /proc/net/dev || { kill 1; exit 1; }; grep -q fips0 /proc/net/dev"]
+      # Also exit when the dashboard's Reset asked for a restart
+      # (restart.request, hub/reset.go): the hub has no Docker socket, so
+      # this is how a new key gets made.
+      test: ["CMD-SHELL", "if [ -e /etc/fips/restart.request ]; then rm -f /etc/fips/restart.request; kill 1; exit 1; fi; grep -q eth0 /proc/net/dev || { kill 1; exit 1; }; grep -q fips0 /proc/net/dev"]
       interval: 15s
       timeout: 5s
       retries: 2

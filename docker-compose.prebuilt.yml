@@ -25,12 +25,6 @@ services:
   unbound:
     build: !reset null
     image: ghcr.io/btcforplebs/fips-dns-unbound:unbound-ctx-237510a3c2fa@sha256:2a579b5a8776c8fa65e1f2463d50766465a9da7998316c4422431ba5872308d3
-  hub:
-    build: !reset null
-    image: ghcr.io/btcforplebs/fips-dns-hub:hub-ctx-08184c82fe0b@sha256:f46ac709e2aa3d07013543da97159bdd19d6d6820cbc02f6dab4073976861539
-  dns-lan:
-    build: !reset null
-    image: ghcr.io/btcforplebs/fips-dns-hub:hub-ctx-08184c82fe0b@sha256:f46ac709e2aa3d07013543da97159bdd19d6d6820cbc02f6dab4073976861539
   docs:
     build: !reset null
     image: ghcr.io/btcforplebs/fips-dns-docs:docs-ctx-590c0d63d947@sha256:c6533a7f73024b0ae408a75f2b3344bbea619c22d086cbe92eae618f6a2470e2

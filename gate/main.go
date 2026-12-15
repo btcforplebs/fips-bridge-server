@@ -49,11 +49,13 @@ import (
 )
 
 const (
-	cookieName  = "fips_gate"
-	maxSessions = 32
-	maxFailures = 10
-	lockout     = 5 * time.Minute
-	maxLockouts = 256
+	// Set on every proxied request (any value a client sent is replaced).
+	viaGateHeader = "X-Fips-Dns-Gate"
+	cookieName    = "fips_gate"
+	maxSessions   = 32
+	maxFailures   = 10
+	lockout       = 5 * time.Minute
+	maxLockouts   = 256
 )
 
 type config struct {
@@ -285,6 +287,10 @@ func (g *gate) proxy(up netip.AddrPort) *httputil.ReverseProxy {
 			// sends may claim an address either.
 			r.Out.Header.Del("X-Real-IP")
 			r.Out.Header.Del("Forwarded")
+			// Tell the hub this browser is on the home network, not on this
+			// computer: the Host above makes it look local, and the hub's
+			// Reset is for this computer only (hub/reset.go).
+			r.Out.Header.Set(viaGateHeader, "1")
 			// ServeHTTP has already refused any foreign Origin.
 			if o := r.Out.Header.Get("Origin"); o != "" {
 				r.Out.Header.Set("Origin", upOrigin)

@@ -10,6 +10,7 @@ const pageHTML = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FIPS DNS</title>
+{{if .Refresh}}<meta http-equiv="refresh" content="5">{{end}}
 <style>
   :root {
     --bg: #0f1115; --panel: #171a21; --line: #262b36; --ink: #e6e9ef;
@@ -68,6 +69,9 @@ const pageHTML = `<!doctype html>
   .confirm.danger { border-color: var(--down); background: #1d1416; }
   .confirm h3 { margin: 0 0 6px; font-size: 16px; }
   .confirm p { margin: 0; color: var(--dim); font-size: 14px; }
+  .reset label.choice { display: flex; gap: 10px; align-items: flex-start; color: var(--ink);
+         font-size: 14px; margin: 10px 0; cursor: pointer; }
+  .reset label.choice input { margin-top: 4px; }
   .caveat { border-left: 3px solid var(--warn); padding: 2px 0 2px 14px; color: var(--dim); margin: 10px 0; }
   ol { padding-left: 20px; margin: 0; } ol li { margin: 4px 0; }
   footer { color: var(--dim); font-size: 12px; margin-top: 44px; }
@@ -82,6 +86,23 @@ const pageHTML = `<!doctype html>
 
   {{if .Error}}<div class="err" role="alert">{{.Error}}</div>{{end}}
   {{if .Notice}}<div class="notice" role="status">{{.Notice}}</div>{{end}}
+  {{with .Reset}}
+  <div id="reset-status" class="{{if .Done}}notice{{else}}alert {{if .Stuck}}down{{else}}warn{{end}}{{end}}" role="status">
+    {{if .Done}}
+    <strong>New key in.</strong> This server is now <code>{{$.Npub}}</code>, mesh address <code>{{$.MeshAddr}}</code>.
+    Every device and friend that uses it must add it again in the FIPS app: the new ID as the peer, and the new
+    mesh address in DNS override. The old ID no longer answers.
+    {{if .Peers}}The allow list is empty, so nobody gets DNS until you allow each device again below; the peers are back to the starter set.{{end}}
+    The old key and files are saved in <code>cfg/{{.Backup}}</code>.
+    {{else if .Stuck}}
+    <strong>The FIPS node hasn't restarted.</strong> The old key is saved in <code>cfg/{{.Backup}}</code> and removed, so
+    run <code>docker compose restart fips</code> in the fips-dns folder to make the new one.
+    {{else}}
+    <strong>Restarting the FIPS node with a new key…</strong> This takes up to half a minute; the page reloads by itself.
+    The old files are saved in <code>cfg/{{.Backup}}</code>.
+    {{end}}
+  </div>
+  {{end}}
   {{range .Alerts}}<div class="alert {{.Level}}" role="alert"><strong>{{.Title}}</strong> {{.Detail}}</div>{{end}}
 
   <h2>Status</h2>
@@ -203,6 +224,34 @@ const pageHTML = `<!doctype html>
       <span class="detail">How this works and how to fix it.</span>
     </a>
   </div>
+
+  {{if .ResetOffNetwork}}
+  <h2 id="reset">Reset this server</h2>
+  <div class="card reset">
+    <p class="detail">Reset is off while the hub is open to the home network (HUB_BIND). Set HUB_BIND back to
+      127.0.0.1 and restart the hub to use it.</p>
+  </div>
+  {{end}}
+  {{if .CanReset}}
+  <h2 id="reset">Reset this server</h2>
+  <div class="card reset">
+    <p class="detail">Gives this server a new ID. Every device and friend using it loses DNS until they add the new ID
+      and mesh address in their FIPS app (DNS override). The old key, allow list and fips.yaml are saved to
+      <code>cfg/backups/</code> first and never deleted.</p>
+    <form method="post" action="/reset">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <label class="choice"><input type="radio" name="mode" value="keys" required>
+        <span><strong>Roll keys</strong><br><span class="detail">A new node key (nsec/npub), then the FIPS node restarts.
+          Allowed devices and peers stay as they are.</span></span></label>
+      <label class="choice"><input type="radio" name="mode" value="keys+peers">
+        <span><strong>Roll keys and reset peers</strong><br><span class="detail">The same, plus: the allow list is emptied
+          (nobody gets DNS until allowed again) and fips.yaml's peers go back to the starter public set.</span></span></label>
+      <label for="reset-confirm">Type RESET to confirm</label>
+      <input type="text" id="reset-confirm" name="confirm" autocomplete="off" spellcheck="false" required pattern="RESET">
+      <div class="actions"><button class="btn danger" type="submit">Reset</button></div>
+    </form>
+  </div>
+  {{end}}
 
   <h2>Worth knowing</h2>
   <p class="caveat">If this server can't be reached, devices that use it can't look anything up

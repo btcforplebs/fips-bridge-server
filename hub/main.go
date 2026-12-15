@@ -2,8 +2,10 @@
 // server's DNS answers, who this server is on the FIPS mesh (npub, mesh
 // address, QR code) and which devices may use it, and it adds and removes
 // those devices. The allow list (/cfg/allow.list) is the only thing it
-// changes, and the firewall file the netns container loads follows from it
-// (allow.go). Everything else has an owner with its own UI: blocklists in
+// changes day to day, and the firewall file the netns container loads follows
+// from it (allow.go). The one exception is Reset (reset.go), behind a typed
+// confirmation: it rolls the node key and can start the peers over, after
+// backing up every file it touches. Everything else has an owner with its own UI: blocklists in
 // Pi-hole, the rest in .env.
 //
 // The same static binary is also the home-network DNS forwarder (dns-lan),
@@ -46,16 +48,17 @@ const (
 
 type config struct {
 	listen     string
-	cfgDir     string // HUB_CFG_DIR: allow.list and fips/ live here
-	piholeDNS  string // host:port Pi-hole answers DNS on
-	docsAddr   string // host:port of the docs container on the compose network
-	docsURL    string // the docs as the browser on this computer opens them
-	piholeURL  string // Pi-hole admin as the browser on this computer opens it
-	hostAddr   string // FIPS_DNS_HOST_ADDR: this computer's LAN address, display only
-	udpPort    string // FIPS_UDP_PORT: where devices link to this server
-	checkName  string // a name nobody else looks up, for checking a device
-	csrfToken  string // per process; every form that changes something must echo it
-	auth       *auth  // login for home-network access (auth.go)
+	cfgDir     string        // HUB_CFG_DIR: allow.list and fips/ live here
+	piholeDNS  string        // host:port Pi-hole answers DNS on
+	docsAddr   string        // host:port of the docs container on the compose network
+	docsURL    string        // the docs as the browser on this computer opens them
+	piholeURL  string        // Pi-hole admin as the browser on this computer opens it
+	hostAddr   string        // FIPS_DNS_HOST_ADDR: this computer's LAN address, display only
+	udpPort    string        // FIPS_UDP_PORT: where devices link to this server
+	checkName  string        // a name nobody else looks up, for checking a device
+	csrfToken  string        // per process; every form that changes something must echo it
+	auth       *auth         // login for home-network access (auth.go)
+	resets     *resetTracker // the last reset this process made (reset.go)
 	probeNames func() (piholeName, lookupName string)
 }
 
@@ -72,6 +75,7 @@ func loadConfig() config {
 		udpPort:   env("FIPS_UDP_PORT", "21210"),
 		checkName: newCheckName(),
 		csrfToken: newCSRFToken(),
+		resets:    &resetTracker{},
 	}
 }
 
@@ -227,16 +231,20 @@ type page struct {
 	CheckName string
 
 	// Request-scoped, never part of /api/status.
-	CSRF          string      `json:"-"`
-	Remote        bool        `json:"-"` // the reader is on another computer
-	Login         bool        `json:"-"`
-	Error         string      `json:"-"`
-	Notice        string      `json:"-"`
-	ConfirmAdd    *deviceView `json:"-"`
-	ConfirmRemove *deviceView `json:"-"`
-	AddNpub       string      `json:"-"`
-	AddName       string      `json:"-"`
-	GeneratedAt   string      `json:"-"`
+	CSRF            string      `json:"-"`
+	Remote          bool        `json:"-"` // the reader is on another computer
+	CanReset        bool        `json:"-"` // the reset form is offered (see resetAllowed)
+	ResetOffNetwork bool        `json:"-"` // local reader, but the hub is bound beyond loopback
+	Login           bool        `json:"-"`
+	Error           string      `json:"-"`
+	Notice          string      `json:"-"`
+	ConfirmAdd      *deviceView `json:"-"`
+	ConfirmRemove   *deviceView `json:"-"`
+	AddNpub         string      `json:"-"`
+	AddName         string      `json:"-"`
+	Reset           *resetView  `json:"-"` // the last reset, while this hub runs
+	Refresh         bool        `json:"-"` // reload by itself: waiting on a reset
+	GeneratedAt     string      `json:"-"`
 }
 
 func newMux(cfg config) http.Handler {
@@ -264,6 +272,7 @@ func newMux(cfg config) http.Handler {
 	})
 	mux.HandleFunc("/devices/add", cfg.serveAdd(tmpl))
 	mux.HandleFunc("/devices/remove", cfg.serveRemove(tmpl))
+	mux.HandleFunc("/reset", cfg.serveReset(tmpl))
 	mux.HandleFunc("GET /assets/qrcode.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		w.Header().Set("Cache-Control", "public, max-age=86400")
@@ -305,8 +314,12 @@ func (c config) hostAllowed(host string) bool {
 // viewer fills in what depends on who is looking.
 func (c config) viewer(p *page, r *http.Request) {
 	p.CSRF = c.csrfToken
-	p.Remote = !loopbackHost(r.Host)
+	p.Remote = !loopbackHost(r.Host) || viaGate(r)
+	p.CanReset = c.resetAllowed(r)
+	p.ResetOffNetwork = !p.Remote && !p.CanReset
 	p.Login = c.auth.enabled()
+	p.Reset = c.resets.view(p.Npub, time.Now())
+	p.Refresh = p.Reset != nil && p.Reset.Pending && !p.Reset.Stuck
 	// The docs container is published on this computer's loopback; from
 	// elsewhere, read it through the hub (docsProxy).
 	if p.Remote && p.DocsURL != onlineGuideURL {

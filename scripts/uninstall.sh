@@ -85,9 +85,9 @@ fi
 # On Linux the daemon and the hub write cfg/ as root (the node key, the allow
 # list and its firewall drop-in), so a plain rm -rf as this user would stop
 # halfway. Clear those from inside a container first, while the image exists.
-echo "Removing this node's key and allow list..."
+echo "Removing this node's key, allow list and reset backups..."
 docker compose run --rm --no-deps -T -v "$dir/cfg:/fips-dns-cfg" --entrypoint sh fips \
-  -c 'rm -rf /fips-dns-cfg/allow.list /fips-dns-cfg/fips/fips.key /fips-dns-cfg/fips/fips.pub /fips-dns-cfg/fips/fips.d' >/dev/null 2>&1 || true
+  -c 'rm -rf /fips-dns-cfg/allow.list /fips-dns-cfg/fips/fips.key /fips-dns-cfg/fips/fips.pub /fips-dns-cfg/fips/fips.d /fips-dns-cfg/fips/restart.request /fips-dns-cfg/backups' >/dev/null 2>&1 || true
 
 echo "Stopping the server and deleting its data and images..."
 docker compose --profile dns-lan --profile docs down -v --rmi all --remove-orphans

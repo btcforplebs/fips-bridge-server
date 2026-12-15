@@ -7,4 +7,8 @@ cfg/fips/fips.pub
 cfg/allow.list
 cfg/fips/fips.d/*.nft
 cfg/fips/fips.d/forward/
+# The dashboard's Reset: backups of the old key, allow list and fips.yaml, and
+# its restart request to the fips service.
+cfg/backups/
+cfg/fips/restart.request
 gate/fips-dns-gate

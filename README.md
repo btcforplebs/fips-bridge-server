@@ -438,6 +438,16 @@ The FIPS key is made on first start in `cfg/fips/` (`fips.key`, `fips.pub`;
 gitignored and kept across restarts and updates). The allow list lives in
 `cfg/allow.list`, one `npub1… name` per line.
 
+To give the server a new key, use **Reset this server** on the dashboard
+(this computer only, type `RESET`). *Roll keys* makes a new key and restarts
+the FIPS node; *Roll keys and reset peers* also empties the allow list and puts
+`peers:` in `fips.yaml` back to the starter public set (or to
+`cfg/fips/peers.starter.yaml`, if you keep one). Either way the old key,
+allow list and `fips.yaml` are first saved to
+`cfg/backups/reset-<time>.tar.gz`; to go back, stop the stack and unpack it
+over `cfg/`. Every device must then add the server's new ID and mesh address
+again (peer and DNS override).
+
 ### Design notes
 
 - **A namespace holder owns the network.** `fips-dns-netns` holds the network
