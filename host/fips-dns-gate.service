@@ -1,0 +1,35 @@
+# fips-dns gate: a Nostr login in front of the hub and Pi-hole's admin page.
+# Installed by scripts/install-gate.sh. Config in /etc/fips-dns-gate/gate.env
+# (GATE_LISTEN, GATE_OWNER). Before starting it loads gate.nft, which accepts
+# the gate's port on the home-network interface only and drops it on every
+# other one (fips0, Docker bridges, anything added later).
+[Unit]
+Description=fips-dns gate: Nostr login for the admin pages
+After=network-online.target nftables.service docker.service
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/fips-dns-gate/gate.env
+ExecStartPre=+/usr/sbin/nft -f /etc/fips-dns-gate/gate.nft
+ExecStart=/usr/local/bin/fips-dns-gate
+# The home-network address may come up after this unit; keep trying.
+Restart=always
+RestartSec=5
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+CapabilityBoundingSet=
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

@@ -11,3 +11,4 @@ cfg/fips/fips.d/forward/
 # its restart request to the fips service.
 cfg/backups/
 cfg/fips/restart.request
+gate/fips-dns-gate
