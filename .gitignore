@@ -7,3 +7,4 @@ cfg/fips/fips.pub
 cfg/allow.list
 cfg/fips/fips.d/*.nft
 cfg/fips/fips.d/forward/
+gate/fips-dns-gate

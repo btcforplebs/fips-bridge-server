@@ -1,4 +1,4 @@
-# The offline tests: the hub and the auditor (Go), and the scripts' own
+# The offline tests: the hub, the auditor and the gate (Go), and the scripts' own
 # tests, which replace docker, curl and nc with stand-ins and touch nothing
 # outside a temp dir. Every pull request.
 name: unit
@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dir: [hub, auditor]
+        dir: [hub, auditor, gate]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
