@@ -314,7 +314,7 @@ func (c config) hostAllowed(host string) bool {
 // viewer fills in what depends on who is looking.
 func (c config) viewer(p *page, r *http.Request) {
 	p.CSRF = c.csrfToken
-	p.Remote = !loopbackHost(r.Host)
+	p.Remote = !loopbackHost(r.Host) || viaGate(r)
 	p.CanReset = c.resetAllowed(r)
 	p.ResetOffNetwork = !p.Remote && !p.CanReset
 	p.Login = c.auth.enabled()

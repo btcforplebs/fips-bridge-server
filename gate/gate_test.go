@@ -555,6 +555,17 @@ func TestClientAddressHeadersAreDropped(t *testing.T) {
 	}
 }
 
+// The hub sees Host 127.0.0.1, so the gate must say the browser is elsewhere,
+// whatever the client sent, or the hub's local-only Reset opens to the LAN.
+func TestHubToldRequestCameThroughGate(t *testing.T) {
+	r := newRig(t)
+	c := r.login()
+	r.do("GET", "/", func(req *http.Request) { withCookie(c)(req); req.Header.Set(viaGateHeader, "0") })
+	if v := r.hub.last.Header.Values(viaGateHeader); len(v) != 1 || v[0] != "1" {
+		t.Fatalf("hub saw %s = %q, want exactly 1", viaGateHeader, v)
+	}
+}
+
 func TestOneAddressCannotEvictAnothersChallenge(t *testing.T) {
 	r := newRig(t)
 	u := r.challenge() // the owner, from 192.168.4.20

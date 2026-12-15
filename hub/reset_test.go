@@ -393,3 +393,30 @@ func TestResetOnlyFromThisComputer(t *testing.T) {
 		t.Fatal("reset form offered on a network bind")
 	}
 }
+
+// Through the Nostr gate the hub sees Host 127.0.0.1:8080, but the browser is
+// on the home network: no form, and a post is refused with nothing touched.
+func TestResetRefusedThroughGate(t *testing.T) {
+	cfg := deadConfig(t)
+	dir, _ := resetDir(t, yamlNoNostr)
+	cfg.cfgDir = dir
+	h := newMux(cfg)
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.Host = "127.0.0.1:8080"
+	r.Header.Set("X-Fips-Dns-Gate", "1")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, r)
+	if strings.Contains(rec.Body.String(), `action="/reset"`) {
+		t.Fatal("reset form shown through the gate")
+	}
+	v := url.Values{"csrf": {cfg.csrfToken}, "mode": {"keys"}, "confirm": {"RESET"}}
+	r = httptest.NewRequest(http.MethodPost, "/reset", strings.NewReader(v.Encode()))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	r.Host = "127.0.0.1:8080"
+	r.Header.Set("X-Fips-Dns-Gate", "1")
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, r)
+	if rec.Code != http.StatusForbidden || !exists(dir, "fips/fips.key") || exists(dir, resetBackupDir) {
+		t.Fatalf("reset through the gate: %d", rec.Code)
+	}
+}

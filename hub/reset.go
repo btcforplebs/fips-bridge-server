@@ -440,12 +440,19 @@ func (t *resetTracker) view(currentNpub string, now time.Time) *resetView {
 // once HUB_BIND opens the hub to the network: a signed-in LAN client can send
 // Host: localhost. RemoteAddr doesn't help either, since Docker NAT puts the
 // gateway address there. So with a network bind, reset is off for everyone.
+//
+// The Nostr gate (gate/) proxies home-network browsers with Host set to the
+// hub's loopback address, so it marks them with X-Fips-Dns-Gate; those never
+// reset either. A local browser can't be tricked into sending that header to
+// another site, and sending it itself only hides its own Reset.
 func (c config) resetAllowed(r *http.Request) bool {
 	if c.auth != nil && c.auth.remote {
 		return false
 	}
-	return loopbackHost(r.Host)
+	return loopbackHost(r.Host) && !viaGate(r)
 }
+
+func viaGate(r *http.Request) bool { return r.Header.Get("X-Fips-Dns-Gate") != "" }
 
 // serveReset: POST /reset with mode and the word RESET typed in confirm.
 // Only from this computer, never from the home network, even with a login:
