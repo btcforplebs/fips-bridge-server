@@ -1,0 +1,13 @@
+# fips-dns gate firewall. Loaded by fips-dns-gate.service before each start;
+# the first two lines make reloading it idempotent. Own table, so it never
+# touches Docker's or anyone else's rules. lo stays open: this box reaching
+# its own LAN address (the install check) goes over lo.
+table inet fips_dns_gate
+delete table inet fips_dns_gate
+table inet fips_dns_gate {
+	chain input {
+		type filter hook input priority -10; policy accept;
+		iifname "fips0" tcp dport @PORT@ counter drop comment "never on the mesh"
+		iifname != { "@IFACE@", "lo" } tcp dport @PORT@ counter drop comment "home network (and this box) only"
+	}
+}
