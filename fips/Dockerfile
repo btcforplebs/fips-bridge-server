@@ -5,7 +5,7 @@ ARG BUILDER_IMAGE=rust:1.94-slim-trixie@sha256:cf09adf8c3ebaba10779e5c23ff7fe4df
 ARG RUNTIME_IMAGE=debian:trixie-20261104-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
 # Declared before the first FROM so every stage that reads it shares one
 # default. Each stage re-declares it bare to read it.
-ARG FIPS_COMMIT=6e44e88b7f89cceea36f8c02e9b4d1baa1882801
+ARG FIPS_COMMIT=adff28a104951e4aa68809ae07cf960a15831183
 
 FROM alpine/git:v2.54.0@sha256:6a1fdb962814ca11508ca8d1bab94375b5b7ac4e4a9a40981c29fc32c02f095d AS source
 ARG FIPS_REPO=https://github.com/jmcorgan/fips.git
@@ -26,7 +26,7 @@ RUN set -e; \
 
 FROM ${BUILDER_IMAGE} AS builder
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends pkg-config libdbus-1-dev libnftnl-dev libclang-dev clang \
+    && apt-get install -y --no-install-recommends pkg-config libdbus-1-dev \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /build
 COPY --from=source /src/fips ./

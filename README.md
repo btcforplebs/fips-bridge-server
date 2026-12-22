@@ -464,7 +464,7 @@ gitignored and kept across restarts and updates). The allow list lives in
   servers with DNSSEC validation and no forwarders. Pi-hole is its only
   client.
 - **Stock FIPS, no source changes.** The daemon is
-  [jmcorgan/fips](https://github.com/jmcorgan/fips) at commit `6e44e88b7`,
+  [jmcorgan/fips](https://github.com/jmcorgan/fips) at v0.6.0 (commit `adff28a10`),
   built from source. `scripts/check-pins.sh` fails if anything is unpinned,
   and `make-installer.sh` won't build an installer until it passes.
 - **Published ports:** UDP 21210 (FIPS, for devices), `127.0.0.1:8053`

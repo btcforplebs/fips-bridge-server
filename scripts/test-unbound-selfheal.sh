@@ -14,6 +14,9 @@
 # 3. The network cannot reach the roots (port 53 out rejected in the shared
 #    namespace): the check says it is the network and never restarts Unbound,
 #    which answers again by itself once port 53 is back.
+# 4. The health check leaves no zombie processes. They used to pile up under
+#    Unbound until the container hit its process limit and the check could
+#    not start at all.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 UNBOUND=${UNBOUND:-fips-dns-unbound}
@@ -114,6 +117,14 @@ if wait_for 60 answers && [[ "$(restarts)" == "$before" ]]; then
   ok "3: answers again $((SECONDS - t0)) s after port 53 came back, no restart"
 else
   bad "3: not answering 60 s after port 53 came back ($(fresh), restarts $(restarts))"
+fi
+
+for _ in 1 2 3; do docker exec "$UNBOUND" /usr/local/bin/healthcheck.sh >/dev/null 2>&1; done
+sleep 8 # past the check's own 6 s timeout, whose watcher is what lingers
+if z=$(docker exec "$UNBOUND" sh -c 'cat /proc/[0-9]*/stat 2>/dev/null | grep -c ") Z "; :') && [[ "$z" == 0 ]]; then
+  ok "4: no zombie processes after its health checks"
+else
+  bad "4: ${z:-?} zombie processes in the container"
 fi
 
 exit "$fail"

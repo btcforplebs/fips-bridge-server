@@ -5,7 +5,7 @@ each device to the server, plus the firewall that decides who may ask for
 DNS.
 
 - **Stock FIPS, pinned.** The daemon is
-  [jmcorgan/fips](https://github.com/jmcorgan/fips) at commit `6e44e88b7`,
+  [jmcorgan/fips](https://github.com/jmcorgan/fips) at v0.6.0 (commit `adff28a10`),
   built from source with no changes. `scripts/check-pins.sh` fails if the
   pin drifts.
 - **Every node is a key.** The server makes its key on first start
