@@ -31,6 +31,7 @@ services:
       context: ./unbound
     container_name: fips-dns-unbound
     logging: *logging
+    init: true # reaps the health check's leftovers, see docker-compose.yml
     restart: unless-stopped
     network_mode: host
     mem_limit: 512m
@@ -84,6 +85,7 @@ services:
       context: ./unbound
     container_name: fips-dns-unbound-lite
     logging: *logging
+    init: true # reaps the health check's leftovers, see docker-compose.yml
     restart: unless-stopped
     network_mode: host
     mem_limit: 256m

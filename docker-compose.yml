@@ -31,7 +31,7 @@ services:
         # A full commit SHA, not a branch: the build checks it out exactly and
         # fails if the fetched commit is anything else.
         FIPS_REPO: https://github.com/jmcorgan/fips.git
-        FIPS_COMMIT: 6e44e88b7f89cceea36f8c02e9b4d1baa1882801
+        FIPS_COMMIT: adff28a104951e4aa68809ae07cf960a15831183
     container_name: fips-dns-netns
     hostname: fips-dns
     logging: *logging
@@ -66,7 +66,7 @@ services:
       context: ./fips
       args:
         FIPS_REPO: https://github.com/jmcorgan/fips.git
-        FIPS_COMMIT: 6e44e88b7f89cceea36f8c02e9b4d1baa1882801
+        FIPS_COMMIT: adff28a104951e4aa68809ae07cf960a15831183
     container_name: fips-dns
     logging: *logging
     restart: unless-stopped
@@ -99,6 +99,11 @@ services:
       context: ./unbound
     container_name: fips-dns-unbound
     logging: *logging
+    # An init as PID 1 reaps what the health check leaves behind: busybox
+    # `timeout` orphans a watcher process on every run, Unbound never reaps
+    # them, and after a day or so the container is out of processes and its
+    # health check can no longer start.
+    init: true
     restart: unless-stopped
     network_mode: service:netns
     depends_on: [netns]

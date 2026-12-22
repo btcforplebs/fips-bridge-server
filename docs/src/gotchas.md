@@ -73,7 +73,7 @@ server (`docker compose up -d`) and wait a minute.
 ## FIPS is pinned to a commit, not a release
 
 The stack builds [jmcorgan/fips](https://github.com/jmcorgan/fips) at one
-exact commit, `6e44e88b7`, so two installs never build different code. Every
+exact commit, v0.6.0 (`adff28a10`), so two installs never build different code. Every
 container image is pinned by digest for the same reason, and
 `scripts/check-pins.sh` fails if anything is unpinned or out of step.
 
