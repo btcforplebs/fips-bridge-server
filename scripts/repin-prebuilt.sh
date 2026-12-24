@@ -142,7 +142,7 @@ fi
 #
 # The ready-made images the installer downloads instead of building each
 # service on the device. CI built each one (.github/workflows/images.yml)
-# from one folder of this repo (fips/, unbound/, hub/, docs/; fips/ at the
+# from one folder of this repo (fips/, unbound/, tor/, hub/, docs/; fips/ at the
 # FIPS_COMMIT in docker-compose.yml), for linux/amd64 and linux/arm64. Each tag
 # names a hash of its folder, so scripts/check-pins.sh fails if a folder moves
 # without a repin. The digest is what Docker checks every downloaded byte

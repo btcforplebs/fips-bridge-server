@@ -1,13 +1,15 @@
 name: fips-dns
 
-# fips-dns: Pi-hole + Unbound, reachable only over the FIPS mesh and only by
-# the devices on the allow list.
+# FIPS Bridge Server: Pi-hole + Unbound, and Tor for .onion sites when it is
+# switched on, reachable only over the FIPS mesh and only by the devices on the
+# allow list. The project, containers and volumes keep the name fips-dns: it is
+# what running servers find their data and updates by.
 #
 # Layout: `netns` owns the network namespace. It loads upstream's fips.nft
 # (default-deny on fips0, plus the allow list, which it writes into
 # cfg/fips/fips.d from cfg/allow.list) before fips0 ever exists, then only
 # watches the allow list.
-# `fips` (stock FIPS), `unbound` and `pihole` all join that namespace. A daemon
+# `fips` (stock FIPS), `unbound`, `pihole` and `tor` all join that namespace. A daemon
 # restart therefore never strands Pi-hole or Unbound in an old namespace, and
 # if the owner itself is replaced, each joiner's healthcheck sees its
 # namespace lost eth0 and exits, and its restart policy brings it back inside
@@ -155,6 +157,33 @@ services:
       retries: 2
       start_period: 30s
 
+  # `.onion` sites for the devices on the allow list, off until the Tor switch
+  # is on (cfg/tor/switch: the dashboard, `fips-dns tor on`). While it is off
+  # there is no Tor process and no open port. While it is on, Tor listens on
+  # port 9051 of the mesh address only: never published, .onion only. No other
+  # service depends on it, so DNS runs the same whatever happens here. It gets
+  # its own folder, not cfg/, which holds the node key.
+  tor:
+    build:
+      context: ./tor
+    container_name: fips-dns-tor
+    logging: *logging
+    init: true
+    restart: unless-stopped
+    network_mode: service:netns
+    depends_on: [netns]
+    volumes:
+      - ./cfg/tor:/etc/fips-dns-tor
+      # Tor's own state. Keeping it means Tor keeps the same entry relays
+      # across restarts, which is safer than picking new ones every time.
+      - tor-data:/var/lib/tor
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/healthcheck.sh"]
+      interval: 15s
+      timeout: 5s
+      retries: 2
+      start_period: 120s
+
   # The dashboard (http://localhost:8080) and the allow-list editor.
   hub:
     build:
@@ -231,3 +260,4 @@ networks:
 
 volumes:
   pihole-config:
+  tor-data:

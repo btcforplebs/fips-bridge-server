@@ -1,7 +1,7 @@
 [book]
-title = "FIPS DNS"
+title = "FIPS Bridge Server"
 description = "Self-hosted, ad-filtered, DNSSEC-validated DNS for your devices over the FIPS mesh."
-authors = ["FIPS DNS contributors"]
+authors = ["FIPS Bridge Server contributors"]
 src = "src"
 language = "en"
 

@@ -1,7 +1,12 @@
-# FIPS DNS
+# FIPS Bridge Server
 
-Self-hosted, ad-filtered, DNSSEC-validated DNS for **your devices on the
-FIPS mesh**: one installer, one allow list, no third-party control plane.
+The server half of the FIPS Bridge app: self-hosted, ad-filtered, DNSSEC-validated DNS for **your devices on the
+FIPS mesh**: one installer, one allow list, no third-party
+control plane. It can also open `.onion` sites for them with
+[Tor](tor.md), off by default.
+
+It used to be called FIPS DNS. The `fips-dns` folder, command, containers and
+settings keep that name, so servers already running update as before.
 
 ## The problem this solves
 
@@ -10,7 +15,7 @@ for example.com?") normally goes to your ISP, or to Google/Cloudflare if
 you've set a custom DNS. Whoever answers that lookup sees every site you
 visit: a browsing history sitting with a third party.
 
-FIPS DNS answers those lookups yourself, on a computer you control (the
+FIPS Bridge Server answers those lookups yourself, on a computer you control (the
 **DNS server**), and filters out ads and trackers on the way. Your devices
 reach it over FIPS, an encrypted mesh where every device is known by its own
 key, and the server only answers the devices on its allow list.
@@ -18,7 +23,7 @@ key, and the server only answers the devices on its allow list.
 ## How a lookup travels
 
 ```
-your device (FIPS app) → FIPS (encrypted, UDP) → Pi-hole (filter) → Unbound (answer)
+your device (FIPS Bridge app) → FIPS (encrypted, UDP) → Pi-hole (filter) → Unbound (answer)
 ```
 
 | Layer | Component | Role |
@@ -31,7 +36,7 @@ your device (FIPS app) → FIPS (encrypted, UDP) → Pi-hole (filter) → Unboun
 **"Fail closed":** if the server is down or out of reach, a device pointed at
 it fails its lookups rather than silently falling back to whatever DNS is
 around. You notice immediately instead of silently losing protection. Turning
-off the DNS override in that device's FIPS app restores its normal DNS
+off the DNS provider in that device's app restores its normal DNS
 straight away.
 
 New here? Start with [Before you install](before-you-install.md), then

@@ -20,6 +20,8 @@ skp() { skip=$((skip + 1)); printf 'skip  %s (%s)\n' "$1" "$2"; }
 check() { local name=$1; shift; if "$@"; then ok "$name"; else bad "$name"; fi; }
 
 tmp=$(mktemp -d)
+# The stand-in docker never answers a lookup, so don't wait 90 s for one.
+export DNS_CHECK_WAIT=1
 trap 'rm -rf "$tmp"' EXIT
 bin=$tmp/bin
 mkdir -p "$bin"
@@ -53,17 +55,19 @@ check "  ...keeps .env at 0600" test "$(stat -c %a "$tmp/a/fips-dns/.env" 2>/dev
 check "  ...prints the home-network address" grep -q "sign in with the dashboard password" "$tmp/a.out"
 
 fresh b
-(cd "$tmp/b" && echo pihole-pw | FIPS_DNS_HUB_LAN=0 bash "$root/scripts/install.sh" >"$tmp/b.out" 2>&1)
+(cd "$tmp/b" && echo pihole-pw | FIPS_DNS_TOR=1 FIPS_DNS_HUB_LAN=0 bash "$root/scripts/install.sh" >"$tmp/b.out" 2>&1)
 st=$?
 check "installer with FIPS_DNS_HUB_LAN=0 exits 0" test "$st" = 0
 check "  ...and still starts the stack" ran "compose up -d --build"
 check "  ...records HUB_BIND=127.0.0.1, so it never asks again" env_has "$tmp/b" "HUB_BIND=127.0.0.1"
+check "  ...and FIPS_DNS_TOR=1 turns Tor on" grep -qx on "$tmp/b/fips-dns/cfg/tor/switch"
 
 fresh c
 (cd "$tmp/c" && echo pihole-pw | DISPLAY= WAYLAND_DISPLAY= SSH_CONNECTION=1 bash "$root/scripts/install.sh" >"$tmp/c.out" 2>&1)
 st=$?
 check "installer with no terminal and no answer exits 0" test "$st" = 0
 check "  ...asks nothing and leaves HUB_BIND unset" bash -c '! grep -q "^HUB_BIND=" "$1"' _ "$tmp/c/fips-dns/.env"
+check "  ...and leaves Tor off, with no switch file" test ! -e "$tmp/c/fips-dns/cfg/tor/switch"
 
 # ── hub-lan.sh on its own ──────────────────────────────────────────────────
 d=$tmp/c/fips-dns
@@ -95,12 +99,14 @@ expect {
   "Pi-hole admin dashboard" { send "pihole-pw\r"; exp_continue }
   "Type it again" { send "pihole-pw\r"; exp_continue }
   -exact {[Y/n] } { send "y\r"; exp_continue }
+  -exact {[y/N] } { send "$env(TOR_ANSWER)\r"; exp_continue }
   $match { send "\004"; exp_continue }
   eof
 }
 catch wait result
 exit [lindex $result 3]
 EOF
+  export TOR_ANSWER=""
   (cd "$d" && expect "$tmp/eof.exp" "at least 8 characters" bash scripts/hub-lan.sh on --no-restart >/dev/null 2>&1)
   check "Ctrl-D at hub-lan.sh's password prompt exits 0" test "$?" = 0
   check "  ...and leaves the dashboard on this computer only" bash -c 'grep -qx "HUB_BIND=127.0.0.1" "$1" && ! grep -q "^HUB_PASSWORD=" "$1"' _ "$d/.env"
@@ -112,14 +118,17 @@ EOF
   check "  ...and still starts the stack" ran "compose up -d --build"
   check "  ...and the Pi-hole password is stored quoted, after being asked twice" env_has "$tmp/e" "PIHOLE_PASSWORD='pihole-pw'"
   check "  ...on this computer only" env_has "$tmp/e" "HUB_BIND=127.0.0.1"
+  check "  ...and Return at the Tor question means off" grep -qx off "$tmp/e/fips-dns/cfg/tor/switch"
 
   # The [Y/n] question itself: answer with Ctrl-D instead of y.
   sed 's/{ send "y\\r"; exp_continue }/{ send "\\004"; exp_continue }/' "$tmp/eof.exp" >"$tmp/eof-q.exp"
   fresh g
+  export TOR_ANSWER=y
   (cd "$tmp/g" && expect "$tmp/eof-q.exp" "NO-SUCH-PROMPT" \
      env DISPLAY= WAYLAND_DISPLAY= SSH_CONNECTION=1 bash "$root/scripts/install.sh" >/dev/null 2>&1)
   check "Ctrl-D at the installer's [Y/n] exits 0, as a no" test "$?" = 0
   check "  ...on this computer only" env_has "$tmp/g" "HUB_BIND=127.0.0.1"
+  check "  ...and y at the Tor question means on" grep -qx on "$tmp/g/fips-dns/cfg/tor/switch"
 else
   skp "Ctrl-D cases" "no expect"
 fi

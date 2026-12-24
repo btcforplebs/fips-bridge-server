@@ -15,7 +15,7 @@
 # plus the FIPS commit for fips, is the whole build input. Change any of them
 # and the tag changes, and the pinned image no longer matches the tree.
 #
-#   prebuilt_images           fips unbound hub docs
+#   prebuilt_images           fips unbound tor hub docs
 #   prebuilt_services <img>   the compose services that run it
 #   prebuilt_repo <img>       ghcr.io/btcforplebs/fips-dns-<img>
 #   prebuilt_tag <img> [commit]
@@ -25,12 +25,13 @@
 #                             repin-prebuilt.sh holds an image's attested source
 #                             commit to the tag it pins.
 
-prebuilt_images() { echo fips unbound hub docs; }
+prebuilt_images() { echo fips unbound tor hub docs; }
 
 prebuilt_services() {
   case "$1" in
     fips) echo netns fips ;;
     unbound) echo unbound ;;
+    tor) echo tor ;;
     hub) echo hub dns-lan ;;
     docs) echo docs ;;
     *) echo "no prebuilt image named '$1'" >&2; return 1 ;;

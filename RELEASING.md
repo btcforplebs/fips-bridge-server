@@ -29,13 +29,13 @@ Repository settings, once (Settings → Releases and Rules; not code):
 ## The ready-made images
 
 Installs download prebuilt images for every service the stack builds (the
-FIPS daemon and namespace owner, Unbound, the hub and its forwarder, the docs
+FIPS daemon and namespace owner, Unbound, Tor, the hub and its forwarder, the docs
 site) instead of building them on the device, for every image `docker-compose.prebuilt.yml`
 pins (when each has a build for the device's architecture). FIPS alone takes
 a long time to compile on a Raspberry Pi. An image left out of the file
 builds from source; without the file, everything does, as before.
 
-Each image is built from one folder (`fips/`, `unbound/`, `hub/`, `docs/`),
+Each image is built from one folder (`fips/`, `unbound/`, `tor/`, `hub/`, `docs/`),
 and its tag names a hash of that folder (plus `FIPS_COMMIT` for fips;
 `scripts/lib/prebuilt-images.sh`). `scripts/check-pins.sh` fails when a pin no
 longer matches the tree: any edit in one of those folders, a docs page

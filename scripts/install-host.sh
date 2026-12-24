@@ -164,7 +164,7 @@ stray=$(ss -Hlnu 'sport = :53' | awk '{ print $4 }' | grep -v -e '^127\.' -e '^\
 [[ -z $stray ]] || die "DNS is listening outside $IFACE: $stray"
 
 say ""
-say "FIPS DNS ($profile) is up on $node_addr port 53, for the devices on the list:"
+say "FIPS Bridge Server ($profile) is up on $node_addr port 53, for the devices on the list:"
 "$BIN_DIR/fips-dns" list || true
 say ""
 say "  fips-dns allow npub1... \"Sam's phone\"    let a device in"

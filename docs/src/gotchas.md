@@ -10,8 +10,9 @@ Check each piece in order:
 2. **Is it linked?** In the device's FIPS app the server should show as a
    connected peer. If not, check the address and port (`21210`, UDP) and that
    the device can reach that address from where it is.
-3. **Is the override pointed at the mesh address?** It must be the server's
-   `fd…` address, port 53, not its home-network address.
+3. **Is the server the app's DNS provider?** It must be the server's npub (or,
+   in an app that asks for an address, its `fd…` mesh address, port 53, not its
+   home-network address).
 4. **Does Pi-hole answer at all?** `bash scripts/dns-check.sh` asks it for a
    name and an ad domain and says plainly whether it answers.
 
@@ -19,7 +20,7 @@ Check each piece in order:
 
 The device's app is trying to reach the server at an address it can't get
 to (often the home-network address, like `192.168.1.20`). Because DNS fails
-closed, it can't look anything up. Either turn the override off while you're
+closed, it can't look anything up. Either turn the DNS provider off while you're
 out, or make the server reachable: run it on a VPS, or forward UDP 21210 on
 your router to it and give the app an address that works from outside. This
 path is built but not tested yet.
@@ -67,7 +68,7 @@ deletes it.
 One server is one point of failure for the DNS of every device pointed at it
 (by design, see "fail closed" in the [Introduction](README.md)). There's no
 network-wide switch: if the server is down, each device's owner turns the
-DNS override off in their own FIPS app, or you restart the stack on the
+DNS provider off in their own FIPS app, or you restart the stack on the
 server (`docker compose up -d`) and wait a minute.
 
 ## FIPS is pinned to a commit, not a release

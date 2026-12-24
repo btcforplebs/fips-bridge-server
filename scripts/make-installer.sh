@@ -80,7 +80,7 @@ b64_decode() {
 render_installer() {
   cat << 'HEADER'
 #!/usr/bin/env bash
-# FIPS DNS one-shot installer.
+# FIPS Bridge Server one-shot installer.
 #
 # GENERATED FILE — do not edit by hand. The payload below IS the repo tree;
 # change repo files and run scripts/make-installer.sh to regenerate.
@@ -180,7 +180,7 @@ if ! command -v docker >/dev/null 2>&1; then
     die "Docker isn't installed. Get Docker Desktop first: $docker_link
 Then run this script again."
   fi
-  printf '\nDocker isn'"'"'t installed, and FIPS DNS needs it. Install it now? [Y/n] '
+  printf '\nDocker isn'"'"'t installed, and FIPS Bridge Server needs it. Install it now? [Y/n] '
   answer=""
   read -r answer || answer=no
   case "$answer" in
@@ -221,7 +221,7 @@ payload_line=$(awk '/^__PAYLOAD_BELOW__$/ { print NR + 1; exit }' "$0")
 [[ -n "$payload_line" ]] || die "This installer file is truncated — re-download it and run again."
 
 if [[ -d fips-dns ]]; then
-  echo "Existing ./fips-dns found — refreshing its stack files. Your .env, password, node key, allow list and data are kept."
+  echo "Existing ./fips-dns found — refreshing its stack files. Your .env, password, node key, allow list, Tor choice and data are kept."
   # An earlier run with sudo leaves files this user cannot overwrite, and tar
   # would stop halfway through the update. Say so before touching anything.
   blocked=$( { echo .; tail -n +"$payload_line" "$0" | dec | tar -tf -; } | while IFS= read -r f; do
@@ -241,6 +241,7 @@ mkdir -p fips-dns
 rm -f fips-dns/docker-compose.prebuilt.yml
 # The node config is yours once installed (you may have added peers to it):
 # keep it across updates. The payload's copy only lands on a first install.
+fresh=1; [[ -f fips-dns/.env ]] && fresh=0
 kept_yaml=""
 if [[ -f fips-dns/cfg/fips/fips.yaml ]]; then
   kept_yaml=$(mktemp)
@@ -344,6 +345,31 @@ if ! grep -q '^HUB_BIND=' .env; then
     0) bash scripts/hub-lan.sh off --no-restart >/dev/null ;;
   esac
 fi
+
+# Tor for .onion sites (scripts/tor.sh): off unless someone says yes. Asked
+# once, on a first install with a person at the terminal; the answer lands in
+# cfg/tor/switch, which updates keep. An update never asks: it says how to turn
+# it on. FIPS_DNS_TOR=1 or 0 answers without asking, on any run.
+tor=${FIPS_DNS_TOR:-}
+if [[ -z "$tor" && ! -f cfg/tor/switch ]]; then
+  if [[ "$fresh" == 1 && -t 0 ]]; then
+    echo
+    echo "Tor: let the devices you allow open .onion sites through this server too?"
+    echo "Only .onion sites, never normal websites. You can change it any time on the"
+    echo "dashboard. DNS works the same either way."
+    printf 'Turn Tor on? [y/N] '
+    read -r answer || answer=n
+    case "$answer" in [Yy]*) tor=1 ;; *) tor=0 ;; esac
+  elif [[ "$fresh" == 0 ]]; then
+    echo
+    echo "New: this server can open .onion sites for your devices, with Tor. It is off."
+    echo "Turn it on from the dashboard, or with: bash fips-dns/scripts/tor.sh on"
+  fi
+fi
+case "$tor" in
+  1) bash scripts/tor.sh on --no-wait ;;
+  0) bash scripts/tor.sh off --no-wait ;;
+esac
 
 # Fast path: download ready-made images instead of building every service
 # here (the FIPS daemon alone takes a long time to compile on a Raspberry Pi,
@@ -450,8 +476,8 @@ if grep -q '^HUB_BIND=0.0.0.0$' .env; then
   echo
 fi
 echo "Everything lives there: what's running, this server's FIPS ID and"
-echo "address, the devices allowed to use it (add your phone there), the"
-echo "Pi-hole ad-block dashboard, and a link to the guide."
+echo "address, the devices allowed to use it (add your phone there), the Tor"
+echo "switch, the Pi-hole ad-block dashboard, and a link to the guide."
 echo
 echo "If something shows as down, run:  bash fips-dns/scripts/healthcheck.sh"
 echo "=========================================="

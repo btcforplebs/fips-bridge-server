@@ -2,7 +2,7 @@
 #
 # The ready-made images the installer downloads instead of building each
 # service on the device. CI built each one (.github/workflows/images.yml)
-# from one folder of this repo (fips/, unbound/, hub/, docs/; fips/ at the
+# from one folder of this repo (fips/, unbound/, tor/, hub/, docs/; fips/ at the
 # FIPS_COMMIT in docker-compose.yml), for linux/amd64 and linux/arm64. Each tag
 # names a hash of its folder, so scripts/check-pins.sh fails if a folder moves
 # without a repin. The digest is what Docker checks every downloaded byte
@@ -16,21 +16,6 @@
 # Otherwise, and when FIPS_DNS_BUILD_FROM_SOURCE=1, it builds them from
 # source as before. Delete this file to make every install build from source.
 services:
-  netns:
-    build: !reset null
-    image: ghcr.io/btcforplebs/fips-dns-fips:fips-adff28a10495-ctx-74265fae96db@sha256:720f12ce8847b539ad7dae059140caa005b66f50deeee888d8b7aec113a9883e
-  fips:
-    build: !reset null
-    image: ghcr.io/btcforplebs/fips-dns-fips:fips-adff28a10495-ctx-74265fae96db@sha256:720f12ce8847b539ad7dae059140caa005b66f50deeee888d8b7aec113a9883e
   unbound:
     build: !reset null
     image: ghcr.io/btcforplebs/fips-dns-unbound:unbound-ctx-237510a3c2fa@sha256:2a579b5a8776c8fa65e1f2463d50766465a9da7998316c4422431ba5872308d3
-  hub:
-    build: !reset null
-    image: ghcr.io/btcforplebs/fips-dns-hub:hub-ctx-08184c82fe0b@sha256:f46ac709e2aa3d07013543da97159bdd19d6d6820cbc02f6dab4073976861539
-  dns-lan:
-    build: !reset null
-    image: ghcr.io/btcforplebs/fips-dns-hub:hub-ctx-08184c82fe0b@sha256:f46ac709e2aa3d07013543da97159bdd19d6d6820cbc02f6dab4073976861539
-  docs:
-    build: !reset null
-    image: ghcr.io/btcforplebs/fips-dns-docs:docs-ctx-5939f37ecbac@sha256:fa0f0fce7ca8a89ed3eda6bad146d342cc5002f13925171ff6e96178003ba89f

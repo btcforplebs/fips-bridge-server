@@ -25,7 +25,7 @@ use its home-network address. Away from home that address doesn't work, so
 the server has to be reachable from the internet: a VPS is, and a home
 server is if you forward UDP 21210 on your router to it. If a device can't
 reach the server, its DNS fails closed until it can, or until its owner
-turns the DNS override off in the FIPS app. See
+turns the DNS provider off in the FIPS app. See
 [Before you install](before-you-install.md#away-from-home).
 
 ## DNS for the whole house

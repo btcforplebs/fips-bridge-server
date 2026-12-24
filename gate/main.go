@@ -1,4 +1,4 @@
-// Command gate puts a Nostr login in front of the FIPS DNS admin pages.
+// Command gate puts a Nostr login in front of the FIPS Bridge Server admin pages.
 //
 // The hub (127.0.0.1:8080) and Pi-hole's admin page (127.0.0.1:8053) stay on
 // this server's loopback. The gate listens on one home-network address and
