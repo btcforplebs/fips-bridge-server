@@ -20,6 +20,8 @@ skp() { skip=$((skip + 1)); printf 'skip  %s (%s)\n' "$1" "$2"; }
 check() { local name=$1; shift; if "$@"; then ok "$name"; else bad "$name"; fi; }
 
 tmp=$(mktemp -d)
+# The stand-in docker never answers a lookup, so don't wait 90 s for one.
+export DNS_CHECK_WAIT=1
 trap 'rm -rf "$tmp"' EXIT
 bin=$tmp/bin
 mkdir -p "$bin"
