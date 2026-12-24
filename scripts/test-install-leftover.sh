@@ -33,7 +33,7 @@ fi
 
 tmp=$(mktemp -d)
 trap 'chmod -R u+w "$tmp" 2>/dev/null; rm -rf "$tmp"' EXIT
-url=https://raw.githubusercontent.com/btcforplebs/fips-dns/main/scripts/install.sh
+url=https://raw.githubusercontent.com/btcforplebs/fips-bridge-server/main/scripts/install.sh
 mkdir -p "$tmp/src"
 cp scripts/install.sh "$tmp/src/install.sh"
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Remove this FIPS Bridge Server, in the order that keeps your devices online.
 #
-#   rm -f uninstall.sh && curl -fsSLO https://raw.githubusercontent.com/btcforplebs/fips-dns/main/scripts/uninstall.sh && bash uninstall.sh
+#   rm -f uninstall.sh && curl -fsSLO https://raw.githubusercontent.com/btcforplebs/fips-bridge-server/main/scripts/uninstall.sh && bash uninstall.sh
 #
 # Run it where you ran install.sh (it looks for ./fips-dns), or as
 # `bash scripts/uninstall.sh` inside the fips-dns folder. In order:
