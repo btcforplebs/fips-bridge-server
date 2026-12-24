@@ -28,6 +28,11 @@ FIPS Bridge Server puts that job on a computer you control, called **the DNS ser
 > and devices away from home are built but not tested yet. After you add a
 > device, check that its lookups show up in Pi-hole
 > ([Quickstart, Step 7](quickstart.md#step-7-see-the-ads-disappear)).
+>
+> **Tor is newer.** It has been tested with Docker on an Apple Silicon Mac and
+> a FIPS node standing in for a phone, opening a real `.onion` site. It has
+> **not** been tried yet with the real FIPS Bridge app, on a Linux or Raspberry
+> Pi server, or on an Intel or AMD computer.
 
 It is **not** a full VPN for your browsing. Only the lookups go to the
 server. The websites themselves still see your device's normal IP address.

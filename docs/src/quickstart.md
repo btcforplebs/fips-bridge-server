@@ -24,6 +24,11 @@ its **allow list**.
 > iPhone (FIPS Node) and an Android phone (the FIPS Android app) linking on
 > the home network. Linux servers, Windows, and devices away from home are
 > built but not tested yet.
+>
+> **Tor is newer.** It has been tested with Docker on an Apple Silicon Mac and
+> a FIPS node standing in for a phone, opening a real `.onion` site. It has
+> **not** been tried yet with the real FIPS Bridge app, on a Linux or Raspberry
+> Pi server, or on an Intel or AMD computer.
 
 ## Before you start
 

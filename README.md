@@ -33,6 +33,11 @@ It is not a full VPN: websites still see your device's own IP address. See
 > and devices away from home are built but not tested yet. After you add a
 > device, check that its lookups show up in Pi-hole
 > ([Quickstart, Step 7](docs/src/quickstart.md#step-7-see-the-ads-disappear)).
+>
+> **Tor is newer.** It has been tested with Docker on an Apple Silicon Mac and
+> a FIPS node standing in for a phone, opening a real `.onion` site. It has
+> **not** been tried yet with the real FIPS Bridge app, on a Linux or Raspberry
+> Pi server, or on an Intel or AMD computer.
 
 ## Read this before you install
 
