@@ -123,10 +123,7 @@ jobs:
             if [[ "$state" == published ]]; then
               code=$(gh api -i "repos/$GITHUB_REPOSITORY/attestations/$digest" 2>/dev/null | head -n1 | awk '{print $2}') || true
               case "$code" in
-                200) gh attestation verify "oci://$repo@$digest" \
-                       --repo "$GITHUB_REPOSITORY" \
-                       --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/images.yml" \
-                       --source-ref refs/heads/main >/dev/null \
+                200) prebuilt_verify "$repo@$digest" >/dev/null \
                        || die "$repo@$digest has attestations but none verifies as this workflow's on main; look before anything republishes it" ;;
                 404) state=missing ;;
                 *) die "attestations API for $repo@$digest: HTTP ${code:-none}" ;;

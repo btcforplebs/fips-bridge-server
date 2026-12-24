@@ -89,10 +89,7 @@ for m in idx.get("manifests", []):
   done
   # Who built it: only a run of this repo's own workflow, from main, can have
   # signed this. A digest pushed by hand, or by a run on another branch, fails.
-  gh attestation verify "oci://$repo@$digest" \
-      --repo btcforplebs/fips-dns \
-      --signer-workflow btcforplebs/fips-dns/.github/workflows/images.yml \
-      --source-ref refs/heads/main --format json >"$tmp/$img.att.json" \
+  prebuilt_verify "$repo@$digest" >"$tmp/$img.att.json" \
     || die "no build attestation from the prebuilt images workflow on main for $repo@$digest"
   # Which commit the verified provenance says it was built from. Every
   # verified attestation must name the same one.
