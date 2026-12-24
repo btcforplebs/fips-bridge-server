@@ -28,12 +28,3 @@ services:
   tor:
     build: !reset null
     image: ghcr.io/btcforplebs/fips-dns-tor:tor-ctx-5654db80fb7c@sha256:e335ca95cf36885102daf6c4441aba243466e8b709c4b9d591cfbcd3275971a5
-  hub:
-    build: !reset null
-    image: ghcr.io/btcforplebs/fips-dns-hub:hub-ctx-2c46b3bd0ef3@sha256:ccd1070e4dfc9367d7c57a14cf2a35503cf3ba559030ba85136fe42a0ee2092b
-  dns-lan:
-    build: !reset null
-    image: ghcr.io/btcforplebs/fips-dns-hub:hub-ctx-2c46b3bd0ef3@sha256:ccd1070e4dfc9367d7c57a14cf2a35503cf3ba559030ba85136fe42a0ee2092b
-  docs:
-    build: !reset null
-    image: ghcr.io/btcforplebs/fips-dns-docs:docs-ctx-cd758393e20a@sha256:5fc140a6dbf9f68407f658f810561f4d70a1d1a38756de417daebde784bdbf2b

@@ -84,7 +84,7 @@ OS) the installer offers to install Docker for you and asks first. Open a
 terminal on the computer that will be the server and paste this one line:
 
 ```bash
-rm -f install.sh && curl -fsSLO https://raw.githubusercontent.com/btcforplebs/fips-dns/main/scripts/install.sh && bash install.sh
+rm -f install.sh && curl -fsSLO https://raw.githubusercontent.com/btcforplebs/fips-bridge-server/main/scripts/install.sh && bash install.sh
 ```
 
 The `rm -f` clears out an `install.sh` left from an earlier install (even
@@ -96,11 +96,11 @@ line again later to update the server.
 Each release publishes `install.sh` with its SHA-256 hash and a signature.
 To run exactly a released version and have your computer check it first, take
 the tag of the latest release from the
-[Releases page](https://github.com/btcforplebs/fips-dns/releases) and put
+[Releases page](https://github.com/btcforplebs/fips-bridge-server/releases) and put
 it in place of `vX.Y.Z`:
 
 ```bash
-rm -f install.sh install.sh.sha256 && curl -fsSLO https://github.com/btcforplebs/fips-dns/releases/download/vX.Y.Z/install.sh && curl -fsSLO https://github.com/btcforplebs/fips-dns/releases/download/vX.Y.Z/install.sh.sha256 && shasum -a 256 -c install.sh.sha256 && bash install.sh
+rm -f install.sh install.sh.sha256 && curl -fsSLO https://github.com/btcforplebs/fips-bridge-server/releases/download/vX.Y.Z/install.sh && curl -fsSLO https://github.com/btcforplebs/fips-bridge-server/releases/download/vX.Y.Z/install.sh.sha256 && shasum -a 256 -c install.sh.sha256 && bash install.sh
 ```
 
 The hash file comes from the same place as the installer, so it catches a
@@ -109,7 +109,7 @@ this repository's release workflow, run the steps one at a time instead (needs
 the [GitHub CLI](https://cli.github.com)): the two `curl` downloads above, then
 
 ```bash
-gh attestation verify install.sh --repo btcforplebs/fips-dns
+gh attestation verify install.sh --repo btcforplebs/fips-bridge-server
 ```
 
 and only when that succeeds, `bash install.sh`.
@@ -187,7 +187,7 @@ DNS beside its node instead of a second one. Its firewall, ufw, is the gate:
 it must be active and drop incoming by default.
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/btcforplebs/fips-dns/main/scripts/install.sh
+curl -fsSLO https://raw.githubusercontent.com/btcforplebs/fips-bridge-server/main/scripts/install.sh
 sudo bash install.sh --host-node            # Pi-hole + Unbound (blocking, query log)
 sudo bash install.sh --host-node --lite     # Unbound alone, no blocking
 ```
@@ -366,7 +366,7 @@ terminal on the server, in the folder you ran the installer from (usually
 your home folder), paste this one line:
 
 ```bash
-rm -f uninstall.sh && curl -fsSLO https://raw.githubusercontent.com/btcforplebs/fips-dns/main/scripts/uninstall.sh && bash uninstall.sh
+rm -f uninstall.sh && curl -fsSLO https://raw.githubusercontent.com/btcforplebs/fips-bridge-server/main/scripts/uninstall.sh && bash uninstall.sh
 ```
 
 It says what it will do and asks once before changing anything. In order:
@@ -457,7 +457,7 @@ DNSSEC-validated). No Google, no Cloudflare, no coordination server.
 Prereqs: Docker with the compose plugin and a host with `/dev/net/tun`.
 
 ```bash
-git clone https://github.com/btcforplebs/fips-dns.git && cd fips-dns
+git clone https://github.com/btcforplebs/fips-bridge-server.git && cd fips-bridge-server
 cp .env.example .env          # set PIHOLE_PASSWORD at minimum
 docker compose up -d --build  # first build compiles FIPS from source
 docker compose exec hub /hub setup

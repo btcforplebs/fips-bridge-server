@@ -41,7 +41,7 @@ DNS uses.
   makes your browser recognisable, and whoever controls the server could see
   which `.onion` sites a device opens. Use a server you trust.
 
-A server in [host mode](https://github.com/btcforplebs/fips-dns#a-server-that-already-runs-fips-host-mode)
+A server in [host mode](https://github.com/btcforplebs/fips-bridge-server#a-server-that-already-runs-fips-host-mode)
 has no Tor switch.
 
 ## If .onion sites don't open

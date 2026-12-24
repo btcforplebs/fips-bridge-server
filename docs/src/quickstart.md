@@ -63,7 +63,7 @@ A window opens with a blinking cursor. That's all you need.
 Copy this line, paste it into the terminal and press <kbd>Return</kbd>:
 
 ```bash
-rm -f install.sh && curl -fsSLO https://raw.githubusercontent.com/btcforplebs/fips-dns/main/scripts/install.sh && bash install.sh
+rm -f install.sh && curl -fsSLO https://raw.githubusercontent.com/btcforplebs/fips-bridge-server/main/scripts/install.sh && bash install.sh
 ```
 
 The line does three things: it clears out any `install.sh` left from an
@@ -81,15 +81,15 @@ The installer is a single file, and all of the server's setup files are
 packed inside it, so you can check it before it touches anything. Each
 release publishes `install.sh` next to its fingerprint file,
 `install.sh.sha256`. Take the tag of the latest release from the
-[Releases page](https://github.com/btcforplebs/fips-dns/releases) and put it
+[Releases page](https://github.com/btcforplebs/fips-bridge-server/releases) and put it
 in place of `vX.Y.Z`:
 
 1. Download only:
 
    ```bash
    rm -f install.sh install.sh.sha256
-   curl -fsSLO https://github.com/btcforplebs/fips-dns/releases/download/vX.Y.Z/install.sh
-   curl -fsSLO https://github.com/btcforplebs/fips-dns/releases/download/vX.Y.Z/install.sh.sha256
+   curl -fsSLO https://github.com/btcforplebs/fips-bridge-server/releases/download/vX.Y.Z/install.sh
+   curl -fsSLO https://github.com/btcforplebs/fips-bridge-server/releases/download/vX.Y.Z/install.sh.sha256
    ```
 
 2. Check the file against its fingerprint:
@@ -109,7 +109,7 @@ in place of `vX.Y.Z`:
    [GitHub CLI](https://cli.github.com)):
 
    ```bash
-   gh attestation verify install.sh --repo btcforplebs/fips-dns
+   gh attestation verify install.sh --repo btcforplebs/fips-bridge-server
    ```
 
 4. When both checks pass, run it:
@@ -133,7 +133,7 @@ From the folder where you downloaded `install.sh` and `install.sh.sha256`
 (your home folder, say), with the same release tag:
 
 ```bash
-git clone --branch vX.Y.Z https://github.com/btcforplebs/fips-dns.git fips-dns-src
+git clone --branch vX.Y.Z https://github.com/btcforplebs/fips-bridge-server.git fips-dns-src
 cd fips-dns-src
 scripts/make-installer.sh
 cd scripts

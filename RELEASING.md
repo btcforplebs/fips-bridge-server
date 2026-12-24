@@ -14,7 +14,7 @@ check a user runs. Nothing is edited by hand.
       `main` and use a new tag.
 - [ ] Fetch both files from the release with the line in the notes and see
       `install.sh: OK`; `gh attestation verify install.sh --repo
-      btcforplebs/fips-dns` passes.
+      btcforplebs/fips-bridge-server` passes.
 - [ ] Then a second PR changes the README's "first release has not been
       published" sentence and its example tag. That changes the next
       `install.sh`, never the tagged one.

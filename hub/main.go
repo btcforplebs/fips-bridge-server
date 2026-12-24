@@ -41,7 +41,7 @@ const (
 	probeTimeout = 4 * time.Second
 	// Pi-hole on the internal bridge (eth0 in the netns container).
 	piholeDNSDefault = "10.232.53.10:53"
-	onlineGuideURL   = "https://github.com/btcforplebs/fips-dns/blob/main/docs/src/README.md"
+	onlineGuideURL   = "https://github.com/btcforplebs/fips-bridge-server/blob/main/docs/src/README.md"
 )
 
 type config struct {

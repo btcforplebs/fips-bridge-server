@@ -47,7 +47,7 @@ cp scripts/install.sh scripts/install.sh.sha256 "$out/"
   || die "the published pair does not verify"
 
 hash=$(cut -d' ' -f1 "$out/install.sh.sha256")
-base="https://github.com/btcforplebs/fips-dns/releases/download/$tag"
+base="https://github.com/btcforplebs/fips-bridge-server/releases/download/$tag"
 # The same line README.md carries with vX.Y.Z in place of the tag
 # (scripts/test-release-assets.sh holds the two together).
 verify="rm -f install.sh install.sh.sha256 && curl -fsSLO $base/install.sh && curl -fsSLO $base/install.sh.sha256 && shasum -a 256 -c install.sh.sha256 && bash install.sh"
@@ -65,6 +65,6 @@ $verify
 \`\`\`
 
 The two files here are signed by this repository's release workflow:
-\`gh attestation verify install.sh --repo btcforplebs/fips-dns\`
+\`gh attestation verify install.sh --repo btcforplebs/fips-bridge-server\`
 N
 echo "release-assets: $tag ready in $out (sha256 $hash)" >&2
