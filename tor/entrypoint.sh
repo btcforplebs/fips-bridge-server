@@ -15,7 +15,7 @@
 #
 # What it says about itself goes in cfg/tor/status, one line, "state<TAB>
 # detail", for the dashboard and the CLI:
-#   off | waiting (no mesh address yet) | starting | on | error
+#   off | waiting (no mesh address yet) | starting | on | error | down
 # It is rewritten when it changes and once a minute, so an old file means this
 # container isn't running.
 #
@@ -83,7 +83,7 @@ TORRC
   pid=$!
 }
 
-trap 'stop_tor; exit 0' TERM INT
+trap 'stop_tor; status down "the tor container was stopped"; exit 0' TERM INT
 mkdir -p "$RUN"
 chown tor /var/lib/tor && chmod 0700 /var/lib/tor
 

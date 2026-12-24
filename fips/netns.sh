@@ -26,8 +26,10 @@ now() { date -u +%FT%TZ; }
 # keep its open .onion connections for as long as it liked. This table looks
 # first: an open connection to 9051 from an address that isn't on the list any
 # more is reset. New ones fall through to fips.nft, which drops them. It also
-# drops 9051 from anywhere but the mesh. It only ever takes away, so if it
-# can't load, say so and carry on: DNS must not depend on it.
+# drops 9051 from anywhere but the mesh. Every rule names tcp dport 9051, so it
+# can never touch DNS: a rule without it here would also catch the answers
+# Unbound gets over UDP. It only ever takes away, so if it can't load, say so
+# and carry on: DNS must not depend on it.
 tor_guard() {
   clients=$(sed -n 's/^define fips_dns_clients = \({ .* }\)$/\1/p' /etc/fips/fips.d/dns-allow.nft 2>/dev/null)
   for cut in 'reject with tcp reset' drop; do
@@ -37,11 +39,9 @@ delete table inet fips_dns_tor
 table inet fips_dns_tor {
   chain inbound {
     type filter hook input priority -10; policy accept;
-    tcp dport != 9051 return
-    iifname "lo" return
-    iifname != "fips0" drop
-    ${clients:+ip6 saddr $clients return}
-    ct state established,related $cut
+    iifname != { "lo", "fips0" } tcp dport 9051 drop
+    ${clients:+iifname "fips0" ip6 saddr $clients tcp dport 9051 return}
+    iifname "fips0" tcp dport 9051 ct state established,related $cut
   }
 }
 NFT

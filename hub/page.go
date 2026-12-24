@@ -26,6 +26,7 @@ const pageHTML = `<!doctype html>
        color: var(--dim); margin: 40px 0 14px; font-weight: 600; }
   .lede { color: var(--dim); margin: 0 0 4px; }
   .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
   .card { background: var(--panel); border: 1px solid var(--line);
           border-radius: 10px; padding: 14px 16px; }
   .tile { display: flex; align-items: baseline; gap: 9px; }
@@ -96,7 +97,7 @@ const pageHTML = `<!doctype html>
   {{range .Alerts}}<div class="alert {{.Level}}" role="alert"><strong>{{.Title}}</strong> {{.Detail}}</div>{{end}}
 
   <h2>Status</h2>
-  <div class="grid">
+  <div class="grid tiles">
     {{range .Tiles}}
     <div class="card tile {{.State}}">
       <span class="dot"></span>
@@ -132,8 +133,8 @@ const pageHTML = `<!doctype html>
           <span>{{if .Tor.On}}On{{else}}Off{{end}}</span><span class="track"></span></button>
       </form>
     </div>
-    <p class="detail">Works for the devices allowed below, and only for .onion sites: this server never passes them on to
-      normal websites. {{if .Tor.On}}In the FIPS Bridge app, add this server's npub under Tor node. {{end}}Whoever runs this
+    <p class="detail">Works for the devices allowed below, and only for .onion sites: normal websites can't be opened
+      through it. {{if .Tor.On}}In the FIPS Bridge app, add this server's npub under Tor node. {{end}}Whoever runs this
       server can see which .onion sites a device opens. DNS works the same with Tor on or off.</p>
   </div>
 
