@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Acceptance checks for a *running* fips-dns stack.
+# Acceptance checks for a *running* FIPS Bridge Server (the fips-dns stack).
 #
 # Answers the question "is this thing actually doing what it claims?" rather
 # than "are the containers up?". Every check here corresponds to a promise the
@@ -309,6 +309,35 @@ elif [[ "$allowed" -eq "$in_table" ]]; then
 else
   bad "the allow list has $allowed device(s) but the loaded table has $in_table" \
       "the namespace owner reloads within 2 s; if this stays, see: docker compose logs netns"
+fi
+
+head_ "Tor (.onion sites, optional)"
+# Never counted among the containers above: DNS does not depend on it.
+tor_listen=$(docker exec "$NETNS" sh -c "ss -lnt 2>/dev/null | awk '{ print \$4 }' | grep -E ':9051\$'" 2>/dev/null)
+if [[ "$(head -c 16 cfg/tor/switch 2>/dev/null | tr -d ' \t\r\n')" != on ]]; then
+  if [[ -z "$tor_listen" ]] && ! grep -q 'dport 9051' <<<"$table"; then
+    ok "Tor is off: port 9051 is closed"
+  else
+    bad "Tor is switched off but port 9051 is still open" "it closes within a few seconds; if this stays, see: docker compose logs tor netns"
+  fi
+else
+  # The first connection takes a while, so give it up to a minute.
+  for _ in $(seq 1 20); do
+    tor_state=$(cut -f1 cfg/tor/status 2>/dev/null)
+    [[ "$tor_state" == on ]] && break
+    sleep 3
+  done
+  tor_listen=$(docker exec "$NETNS" sh -c "ss -lnt 2>/dev/null | awk '{ print \$4 }' | grep -E ':9051\$'" 2>/dev/null)
+  if [[ "$tor_state" != on ]]; then
+    bad "Tor is switched on but not connected (${tor_state:-no status}); DNS is not affected" "see: docker compose logs tor"
+  elif [[ -n "$MESH_IP" && "$tor_listen" == "[$MESH_IP]:9051" ]]; then
+    ok "Tor is on, listening on the mesh address only"
+  else
+    bad "Tor's port is not on the mesh address alone" "$(echo "$tor_listen" | tr '\n' ' ')"
+  fi
+fi
+if docker port "$NETNS" 2>/dev/null | grep -qE '^9051/'; then
+  bad "Tor's port 9051 is published from the shared namespace"
 fi
 
 head_ "Exposure"

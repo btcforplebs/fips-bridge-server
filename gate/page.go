@@ -13,7 +13,7 @@ const loginPage = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FIPS DNS · sign in</title>
+<title>FIPS Bridge Server · sign in</title>
 <style>
   :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
   body { max-width: 34rem; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; }
@@ -30,7 +30,7 @@ const loginPage = `<!doctype html>
 </style>
 </head>
 <body>
-<h1>FIPS DNS admin</h1>
+<h1>FIPS Bridge Server admin</h1>
 <p class="sub">Sign in with the owner's Nostr key to reach the dashboard and Pi-hole.</p>
 <p><button class="primary" id="ext">Sign in with browser extension</button></p>
 <p id="msg"></p>

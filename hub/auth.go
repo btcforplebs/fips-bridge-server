@@ -340,7 +340,7 @@ var loginTmpl = template.Must(template.New("login").Parse(`<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sign in · FIPS DNS</title>
+<title>Sign in · FIPS Bridge Server</title>
 <style>
   body { font: 17px/1.5 system-ui, sans-serif; background: #0f1115; color: #e8e8ea; display: grid; place-items: center; min-height: 100vh; margin: 0; }
   form { background: #181b22; padding: 28px; border-radius: 12px; width: min(360px, 90vw); }
@@ -353,7 +353,7 @@ var loginTmpl = template.Must(template.New("login").Parse(`<!doctype html>
 </head>
 <body>
 <form method="post" action="/login">
-  <h1>FIPS DNS</h1>
+  <h1>FIPS Bridge Server</h1>
   <p>Enter the dashboard password you picked when you turned on home-network access.</p>
   {{if .Error}}<p class="err">{{.Error}}</p>{{end}}
   <input type="hidden" name="next" value="{{.Next}}">

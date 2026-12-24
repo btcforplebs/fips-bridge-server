@@ -63,6 +63,6 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" \
             "$RUNNER_TEMP/release/install.sh" "$RUNNER_TEMP/release/install.sh.sha256" \
-            --title "FIPS DNS $GITHUB_REF_NAME" \
+            --title "FIPS Bridge Server $GITHUB_REF_NAME" \
             --notes-file "$RUNNER_TEMP/release/notes.md" \
             --verify-tag

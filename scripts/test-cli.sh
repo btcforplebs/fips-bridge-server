@@ -97,11 +97,11 @@ cli() { # mode, then args; env from the caller
 
 # ---- help ----------------------------------------------------------------
 out=$(cli host help); rc=$?
-for c in addr status allow remove list help; do
+for c in addr status allow remove list tor help; do
   grep -q "^  fips-dns $c" <<<"$out" || bad "help lists $c"
 done
 [[ $rc == 0 ]] && ok "help lists every command, exit 0" || bad "help exit $rc"
-[[ $(grep -c '^  fips-dns ' <<<"$out") == 6 ]] && ok "help: one line per command" || bad "help line count"
+[[ $(grep -c '^  fips-dns ' <<<"$out") == 7 ]] && ok "help: one line per command" || bad "help line count"
 set +e
 out=$(cli host 2>&1); rc=$?
 set -e
@@ -147,6 +147,11 @@ set -e
   ok "host: status healthy, Full, 2 allowed / 1 live" || { bad "host status"; echo "$out"; }
 out=$(RUNNING="fips-dns-unbound-lite" cli docker status)
 grep -q '^Profile: *Lite' <<<"$out" && ok "docker: status Lite" || { bad "status lite"; echo "$out"; }
+grep -q '^Tor: *off' <<<"$out" && ok "docker: no switch file reads as Tor off" || { bad "status tor off"; echo "$out"; }
+mkdir -p "$tmp/stack/cfg/tor"; echo on > "$tmp/stack/cfg/tor/switch"
+out=$(RUNNING="fips-dns-pihole" cli docker status)
+grep -q '^Tor: *switched on' <<<"$out" && ok "docker: status shows the Tor switch on" || { bad "status tor on"; echo "$out"; }
+rm -r "$tmp/stack/cfg/tor"
 set +e
 out=$(DNS_UP=0 RUNNING="fips-dns-pihole" cli host status); rc=$?
 set -e

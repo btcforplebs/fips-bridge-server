@@ -4,7 +4,7 @@
 name like `example.com` into the numeric address a computer needs to
 connect to it.
 
-**DNS server**: in these docs, the computer you run FIPS DNS on. It answers
+**DNS server**: in these docs, the computer you run FIPS Bridge Server on. It answers
 lookups for the devices you allow.
 
 **Recursive resolver**: a DNS server that finds the answer itself by
@@ -31,16 +31,24 @@ the SHA-256 of its public key), so it never changes while the key stays.
 **Peer**: another node a FIPS app links to directly. Each device adds the
 DNS server as a peer: its npub plus its address and UDP port (21210).
 
-**DNS override**: the setting in a device's FIPS app that sends all of that
-device's lookups to a chosen mesh address, here the server's.
+**DNS provider**: the setting in the FIPS Bridge app that sends all of that
+device's lookups to one server on the mesh, picked by its npub: this one. Some
+FIPS apps call it the DNS override.
 
-**Allow list**: the server's list of device npubs that may ask it for DNS
+**Tor node**: the setting in the FIPS Bridge app that opens `.onion` sites
+through one server on the mesh, picked by its npub. This one can do it when its
+[Tor switch](tor.md) is on.
+
+**`.onion` site**: a site that only exists inside the Tor network. Normal DNS
+can't find it.
+
+**Allow list**: the server's list of device npubs that may use it
 (`cfg/allow.list`). Not to be confused with Pi-hole's allow list, which is a
 list of domains to let through.
 
 **Default-deny**: the firewall rule set that drops all traffic on the mesh
 interface unless something allows it. Here only DNS from allowed devices is
-allowed.
+allowed, and Tor from the same devices while it is on.
 
 **Network namespace**: a container's private view of the network (its
 interfaces, addresses and firewall). In this stack one holder container owns

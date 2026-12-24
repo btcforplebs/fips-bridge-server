@@ -10,5 +10,6 @@
 - [Layer 2: Pi-hole](layer-2-pihole.md)
 - [Layer 3: FIPS](layer-3-fips.md)
 - [Layer 4: The dashboard and allow list](layer-4-wizard.md)
+- [Tor for .onion sites](tor.md)
 - [Gotchas & Troubleshooting](gotchas.md)
 - [Glossary](glossary.md)

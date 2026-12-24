@@ -1,9 +1,9 @@
 #!/bin/sh
-# fips-dns: this server on the FIPS mesh, and which devices may use it for
-# DNS. `fips-dns help` (or no command) lists the commands.
+# fips-dns: the FIPS Bridge Server's command. This server on the FIPS mesh, and
+# which devices may use it. `fips-dns help` (or no command) lists the commands.
 #
 #   fips-dns addr      this server's npub (what friends paste into the FIPS
-#                      app's DNS override) and mesh address, plus a QR of the
+#                      Bridge app's DNS provider) and mesh address, plus a QR of the
 #                      npub when qrencode is installed
 #   fips-dns status    FIPS node up?, DNS answering on fips0?, Full or Lite,
 #                      how many devices are allowed (exits 1 if not healthy)
@@ -11,6 +11,8 @@
 #                                    the app's Home screen: Copy). A
 #                                    fips:npub1...?name=... link works too.
 #   fips-dns remove <npub|name|address>
+#   fips-dns tor on|off|status       .onion sites for the allowed devices
+#                                    (scripts/tor.sh; not in host mode)
 #   fips-dns list                    npub, mesh address, name, and whether the
 #                                    firewall lets it in right now
 #
@@ -53,13 +55,14 @@ apply() {
 
 help() {
   cat <<'HELP'
-fips-dns: this server's DNS over the FIPS mesh.
+FIPS Bridge Server: DNS, and Tor if you switch it on, over the FIPS mesh.
 
-  fips-dns addr                    this server's npub (friends paste it into DNS override), mesh address, QR
+  fips-dns addr                    this server's npub (friends paste it into DNS provider), mesh address, QR
   fips-dns status                  FIPS node up?, DNS answering on fips0?, Full/Lite, how many allowed
-  fips-dns allow <npub> [name]     let a device use this server for DNS (a fips:npub1...?name= link works too)
+  fips-dns allow <npub> [name]     let a device use this server (a fips:npub1...?name= link works too)
   fips-dns remove <npub|name|addr> stop letting a device in
   fips-dns list                    allowed devices: in the firewall now?, mesh address, name, npub
+  fips-dns tor on|off|status       .onion sites for the allowed devices (off by default)
   fips-dns help                    this list
 HELP
 }
@@ -100,7 +103,7 @@ cmd_addr() {
   echo "npub:    $NODE_NPUB"
   echo "address: ${NODE_ADDR:-(unknown: the FIPS node is not answering)}"
   echo
-  echo "Friends paste the npub into their FIPS app's DNS override."
+  echo "Friends paste the npub into the FIPS Bridge app, under DNS provider."
   if command -v qrencode >/dev/null 2>&1; then
     echo
     qrencode -t UTF8 -m 2 "$NODE_NPUB" 2>/dev/null || true
@@ -143,6 +146,14 @@ cmd_status() {
   if running fips-dns-pihole; then echo "Profile:      Full (Pi-hole blocking + Unbound)"
   elif running fips-dns-unbound-lite; then echo "Profile:      Lite (Unbound alone, no blocking)"
   else echo "Profile:      unknown (neither Pi-hole nor unbound-lite is running)"; rc=1
+  fi
+  if [ "$MODE" != host ]; then
+    # Never changes the exit code: DNS is fine without Tor.
+    if [ "$(head -c 16 "$STACK/cfg/tor/switch" 2>/dev/null | tr -d ' \t\r\n')" = on ]; then
+      echo "Tor:          switched on (fips-dns tor status)"
+    else
+      echo "Tor:          off"
+    fi
   fi
   if [ -f "$LIST" ]; then
     n=$(apply --resolve 2>/dev/null | grep -c '^fd') || n=0
@@ -237,7 +248,7 @@ cmd_allow() {
       cat "$LIST"
       [ -z "$(tail -c 1 "$LIST")" ] || echo
     else
-      echo "# fips-dns allow list: devices that may use this server for DNS."
+      echo "# fips-dns allow list: devices that may use this server."
       echo "# One per line: <npub> <name>. Lines starting with # are ignored."
       echo "# Change it with: fips-dns allow / fips-dns remove."
     fi
@@ -303,6 +314,7 @@ case $cmd in
   allow|add) cmd_allow "$@" ;;
   remove|rm) cmd_remove "$@" ;;
   list|ls) cmd_list ;;
+  tor) exec bash "$STACK/scripts/tor.sh" "$@" ;;
   -h|--help|help) help ;;
   *) echo "fips-dns: unknown command '$cmd'" >&2; usage ;;
 esac

@@ -157,7 +157,7 @@ var (
 	errNotAllowed     = errors.New("that device is not on the allow list")
 )
 
-const allowListHeader = "# fips-dns allow list: devices that may use this server for DNS.\n" +
+const allowListHeader = "# fips-dns allow list: devices that may use this server.\n" +
 	"# One per line: <npub> <name>. Lines starting with # are ignored.\n" +
 	"# Change it with the dashboard or fips-dns allow/remove; the firewall follows.\n"
 
@@ -332,7 +332,7 @@ func runAllow(args []string, cfgDir string, out, errOut io.Writer) int {
 			return 1
 		}
 		fmt.Fprintf(out, "Allowed: %s  %s  %s\n", e.Npub, e.Addr, e.Name)
-		fmt.Fprintln(out, "It can use this server for DNS within a few seconds.")
+		fmt.Fprintln(out, "It can use this server within a few seconds.")
 		return 0
 	case "remove":
 		if len(args) != 2 {

@@ -52,7 +52,7 @@ base="https://github.com/btcforplebs/fips-dns/releases/download/$tag"
 # (scripts/test-release-assets.sh holds the two together).
 verify="rm -f install.sh install.sh.sha256 && curl -fsSLO $base/install.sh && curl -fsSLO $base/install.sh.sha256 && shasum -a 256 -c install.sh.sha256 && bash install.sh"
 cat > "$out/notes.md" <<N
-FIPS DNS $tag
+FIPS Bridge Server $tag
 
 SHA-256 of install.sh:
 

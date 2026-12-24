@@ -1,17 +1,25 @@
-# FIPS DNS
+# FIPS Bridge Server
 
-**Your own private, ad-blocking internet "phone book" for all your devices.**
+**The server half of the FIPS Bridge app: your own private, ad-blocking DNS
+for all your devices, and a way to open `.onion` sites if you switch it on.**
+
+You run it in Docker on a computer you own or rent. In the FIPS Bridge app you
+add its npub under **DNS provider**, and under **Tor node** if you turned Tor
+on. (It used to be called FIPS DNS. The `fips-dns` folder, command, containers
+and settings keep that name, so servers already running update as before.)
 
 Every time your phone or laptop opens a website, it first asks a DNS server
 "where is this site?". Normally that question goes to your internet provider,
 Google or Cloudflare, and they see every site you visit.
 
-FIPS DNS moves that job onto a computer you control, called **the DNS
+FIPS Bridge Server moves that job onto a computer you control, called **the DNS
 server** (or just "the server"). Once it's running:
 
 - **Ads and trackers are blocked** on every device you add, inside apps too.
 - **Your lookups skip your internet provider, Google and Cloudflare.** The
   server looks sites up itself, starting from the internet's root servers.
+- **It can open `.onion` sites for you**, with Tor, if you turn that on. It is
+  off by default. See [Tor for .onion sites](#tor-for-onion-sites).
 - **Only your devices can use it.** Your phone and laptop reach the server
   over FIPS, a private, encrypted mesh network. Each device has its own key,
   and the server only answers devices you've put on its allow list.
@@ -32,7 +40,7 @@ It is not a full VPN: websites still see your device's own IP address. See
 read. In short:
 
 - **What you need:** a computer that stays on, Docker, and the FIPS app on
-  each phone or laptop (FIPS Node on iPhone, iPad and Mac; the FIPS app on
+  each phone or laptop (FIPS Bridge on iPhone, iPad and Mac; the FIPS app on
   Android).
 - **If the server is off, asleep or out of reach, your devices can't open
   websites** until it's back. That's on purpose: it never quietly hands your
@@ -134,7 +142,7 @@ When it says **Done**, open a web browser **on that same computer** and go to:
 > That's on purpose: it keeps strangers on your network out of it.
 
 The dashboard shows whether DNS is answering, this server's ID and mesh
-address (with a QR code your phone's FIPS app can scan), how devices link to
+address (with a QR code your phone's app can scan), how devices link to
 it, the list of allowed devices, and links to Pi-hole and these docs.
 
 The full step-by-step walk-through is the
@@ -183,21 +191,21 @@ It unpacks into `./fips-dns`, backs up `/etc/ufw`, and starts the
 containers on the host network (`docker-compose.host.yml`): Pi-hole on
 `fips0` only, Unbound on loopback (or, `--lite`, Unbound alone on the node's
 mesh address, never on the public interface). No FIPS container and no
-dashboard. It never reads or changes `/etc/fips/fips.yaml` and never restarts
+dashboard, and no Tor switch. It never reads or changes `/etc/fips/fips.yaml` and never restarts
 `fips.service`, so set this in `/etc/fips/fips.yaml` yourself and restart
 `fips.service` once:
 
 ```yaml
 node:
   session:
-    idle_timeout_secs: 900   # match the FIPS DNS app; the 90 s default drops a quiet phone's DNS
+    idle_timeout_secs: 900   # match the FIPS Bridge app; the 90 s default drops a quiet phone's DNS
 ```
 
 On a first run it adopts any ufw rules commented
 `fips-dns allow` into `cfg/allow.list`, so nobody loses DNS. Then:
 
 ```bash
-fips-dns addr                          # this server's npub for friends' DNS override (+ QR)
+fips-dns addr                          # this server's npub for friends' DNS provider (+ QR)
 fips-dns status                        # node up?, DNS on fips0?, Full/Lite, how many allowed
 fips-dns allow npub1... "Sam's phone"
 fips-dns list
@@ -229,14 +237,15 @@ trusting you with that. More in [Your IP address](docs/src/your-ip.md).
 Each device runs the FIPS app, which gives it its own key (an `npub1…` ID).
 Adding a device takes five steps:
 
-1. **Install the FIPS app** on the device: FIPS Node on iPhone, iPad and Mac,
+1. **Install the app** on the device: FIPS Bridge on iPhone, iPad and Mac,
    the FIPS app on Android.
 2. **In the app, add this server as a peer:** its ID (`npub1…`) and its
    address with port `21210`, over UDP. At home that's the server's address
    on your home network, such as `192.168.1.20:21210`. The dashboard and the
    terminal setup both show the ID and the address.
-3. **In the app, turn on the DNS override** and point it at this server's
-   **mesh address** (`fd…`), port 53.
+3. **In the app, add this server's npub under DNS provider**, and under **Tor
+   node** too if Tor is on. An app that asks for an address instead wants this
+   server's **mesh address** (`fd…`), port 53.
 4. **On the server, allow the device.** Paste the device's ID into
    **Add a device** on the dashboard, give it a name and confirm. Or, in the
    `fips-dns` folder:
@@ -263,7 +272,29 @@ DNS. A device that isn't on it can link to the server but gets no answers.
 **Away from home**, the address in step 2 has to be reachable from wherever
 the device is. A VPS is; a home server is only if you forward UDP port 21210
 on your router to it. If the device can't reach the server, its DNS fails
-closed: no websites until it can, or until you turn its DNS override off.
+closed: no websites until it can, or until you turn its DNS provider off.
+
+## Tor for .onion sites
+
+Off by default. Switch it on from the dashboard, or in the `fips-dns` folder:
+
+```bash
+./fips-dns tor on       # the first connection can take a minute or two
+./fips-dns tor status
+./fips-dns tor off      # stops Tor and closes its port
+```
+
+Then add this server's npub under **Tor node** in the FIPS Bridge app.
+
+- **Only `.onion` sites work through it.** It refuses normal websites, so
+  nobody can use your server as a way out to the internet.
+- **Only devices on your allow list can use it.** Remove a device and it loses
+  Tor along with DNS, including connections it had open.
+- **The port (9051) is on the server's mesh address only**, never on your home
+  network or the internet.
+- **DNS doesn't depend on it.** With Tor off or broken, lookups work as before.
+
+More in [Tor for .onion sites](docs/src/tor.md).
 
 ## DNS for the whole house (no app needed)
 
@@ -310,7 +341,7 @@ bash scripts/dns-lan.sh off     # stop (change your router back FIRST)
 
 - **The server is probably off or asleep**, or the device can't reach it
   (away from home with no forwarded port, say). Wake it and wait a minute.
-- **Need a device online right now?** Turn off the DNS override in that
+- **Need a device online right now?** Turn off the DNS provider in that
   device's FIPS app.
 - **Still broken?** On the server, inside the `fips-dns` folder (it's in
   the folder you ran the installer from, usually your home folder), run
@@ -323,7 +354,7 @@ More in [Before you install](docs/src/before-you-install.md#if-dns-stops-working
 
 ## How to undo it
 
-First, **turn off the DNS override in the FIPS app on each device** that uses
+First, **turn off the DNS provider in the FIPS app on each device** that uses
 this server, or they can't open websites once it's gone. If you use
 whole-house DNS, change your router's DNS setting back too. Then, in a
 terminal on the server, in the folder you ran the installer from (usually
@@ -350,7 +381,7 @@ installed. The step-by-step version by hand is in
 ## Good to know
 
 - **Each device's owner is in charge of that device.** Someone can turn the
-  DNS override off in their own app. It protects people who want it; it
+  DNS provider off in their own app. It protects people who want it; it
   doesn't police them.
 - **Running the installer again is safe.** It refreshes the server's files
   and keeps your password, settings, key and allowed devices.
@@ -398,7 +429,7 @@ doesn't. They depended on that VPN, and stock FIPS works differently:
              │ FIPS over UDP 21210 (encrypted; only allow-listed devices get DNS)
      ┌───────┴────────┬────────────────┐
    phone           laptop           tablet       ← each runs a FIPS app with
-                                                   its DNS override on fd…:53
+                                                   this server as DNS provider
 ```
 
 **Chain:** device → FIPS (encrypted, UDP 21210) → nft allow set → Pi-hole
@@ -412,6 +443,7 @@ DNSSEC-validated). No Google, no Cloudflare, no coordination server.
 - **Pi-hole** — blocks ads and trackers, and shows you stats.
 - **Unbound** — looks sites up straight from the internet's root servers and
   checks they haven't been tampered with (DNSSEC).
+- **Tor** — opens `.onion` sites for allowed devices. Off until you switch it on.
 - **The hub** — the dashboard at `localhost:8080`, the terminal setup, and
   the device allow list.
 
@@ -442,7 +474,7 @@ gitignored and kept across restarts and updates). The allow list lives in
 
 - **A namespace holder owns the network.** `fips-dns-netns` holds the network
   namespace and does nothing else: it loads the firewall and watches the
-  allow set. The FIPS daemon, Pi-hole and Unbound all join it. So restarting
+  allow set. The FIPS daemon, Pi-hole, Unbound and Tor all join it. So restarting
   the FIPS daemon never strands Pi-hole or Unbound in a dead namespace.
 - **Joiners rejoin on their own.** If the holder itself restarts, each
   joiner's healthcheck notices its namespace is gone and exits, and its
@@ -452,7 +484,7 @@ gitignored and kept across restarts and updates). The allow list lives in
   drops everything on `fips0` that a drop-in doesn't allow. The hub writes
   one drop-in, `cfg/fips/fips.d/dns-allow.nft`, with the mesh address of
   each allowed device (`fd` + the first 15 bytes of the SHA-256 of its
-  public key) and allows DNS (UDP and TCP 53) from that set only. An empty
+  public key) and allows DNS (UDP and TCP 53), plus Tor (TCP 9051) while it is on, from that set only. An empty
   list allows nobody. The holder checks the file with `nft -c` and loads it
   within about 2 seconds of a change. The hub never needs the Docker socket.
 - **Pi-hole binds `fips0` and the internal `eth0` only** (dnsmasq
@@ -463,6 +495,9 @@ gitignored and kept across restarts and updates). The allow list lives in
 - **Unbound is loopback only** (`127.0.0.1@5335`), recursive from the root
   servers with DNSSEC validation and no forwarders. Pi-hole is its only
   client.
+- **Tor is a separate container** (`fips-dns-tor`) that is always up and runs no
+  Tor process until `cfg/tor/switch` says `on`. It joins the same namespace,
+  nothing depends on it, and it can read only `cfg/tor/`, not the server's key.
 - **Stock FIPS, no source changes.** The daemon is
   [jmcorgan/fips](https://github.com/jmcorgan/fips) at v0.6.0 (commit `adff28a10`),
   built from source. `scripts/check-pins.sh` fails if anything is unpinned,
@@ -470,21 +505,22 @@ gitignored and kept across restarts and updates). The allow list lives in
 - **Published ports:** UDP 21210 (FIPS, for devices), `127.0.0.1:8053`
   (Pi-hole admin), `127.0.0.1:8080` (dashboard; your home network only with
   `hub-lan.sh on`), and port 53 on your home network only with
-  `dns-lan.sh on`.
+  `dns-lan.sh on`. Tor's port 9051 is never published.
 
 ### Honest caveats
 
 - **Fail-closed.** If the server is down or out of reach, every device
   pointed at it can't look anything up until it's back or its owner turns
-  the DNS override off. One server is one point of failure.
+  the DNS provider off. One server is one point of failure.
 - **Away from home** the server must be reachable over UDP 21210 (a VPS, or a
   forwarded port at home). Otherwise devices fail closed while away.
-- **The allow list is the only DNS access control.** Any device on it can
-  use the server; anything else that links over FIPS gets no DNS.
+- **The allow list is the only access control.** Any device on it can use the
+  server's DNS, and Tor while it is on; anything else that links over FIPS gets
+  neither.
 - **There's no network-wide DNS switch.** This server can't turn DNS on or
   off for your devices; each device's FIPS app owns that setting.
 - **The ready-made images** (`docker-compose.prebuilt.yml`) are built by this
   repo's CI from the same folders an install builds (`fips/` at the pinned
-  commit, `unbound/`, `hub/`, `docs/`), for amd64 and arm64, and pinned by
+  commit, `unbound/`, `tor/`, `hub/`, `docs/`), for amd64 and arm64, and pinned by
   digest. Trusting them means trusting this repo's GitHub Actions build. If
   you'd rather not, build from source (`FIPS_DNS_BUILD_FROM_SOURCE=1`).

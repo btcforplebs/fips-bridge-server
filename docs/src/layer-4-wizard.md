@@ -19,6 +19,8 @@ Open **http://localhost:8080** in a browser on the server. It shows:
 - **Devices:** everyone on the allow list, with names and mesh addresses.
   Add one by pasting its ID and a name, then confirming. Remove one, also
   with a confirm.
+- **Tor:** the switch for `.onion` sites, and whether Tor is connected. Off by
+  default. See [Tor for .onion sites](tor.md).
 - **Links:** Pi-hole's admin page (`http://localhost:8053/admin`) and these
   docs.
 

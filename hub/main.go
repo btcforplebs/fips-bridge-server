@@ -1,9 +1,9 @@
-// Command hub is the fips-dns dashboard and helper: it shows whether this
+// Command hub is the FIPS Bridge Server dashboard and helper: it shows whether this
 // server's DNS answers, who this server is on the FIPS mesh (npub, mesh
 // address, QR code) and which devices may use it, and it adds and removes
-// those devices. The allow list (/cfg/allow.list) is the only thing it
-// changes, and the firewall file the netns container loads follows from it
-// (allow.go). Everything else has an owner with its own UI: blocklists in
+// those devices. The allow list (/cfg/allow.list) and the Tor switch
+// (/cfg/tor/switch, tor.go) are the only things it changes, and the firewall
+// file the netns container loads follows from them (allow.go). Everything else has an owner with its own UI: blocklists in
 // Pi-hole, the rest in .env.
 //
 // The same static binary is also the home-network DNS forwarder (dns-lan),
@@ -193,7 +193,7 @@ func readNode(cfgDir string) (node, error) {
 
 type tile struct {
 	Name   string
-	State  string // "up", "down", "warn"
+	State  string // "up", "down", "warn", "off"
 	Detail string
 }
 
@@ -220,6 +220,7 @@ type page struct {
 	LinkKnown bool   // the address is known, not a placeholder
 	Devices   []deviceView
 	Bad       []badLine
+	Tor       torView
 	PiholeUp  bool
 	LookupsUp bool
 	PiholeURL string
@@ -248,9 +249,13 @@ func newMux(cfg config) http.Handler {
 		cfg.viewer(&p, r)
 		switch r.URL.Query().Get("done") {
 		case "added":
-			p.Notice = "Device allowed. It can use this server for DNS within a few seconds."
+			p.Notice = "Device allowed. It can use this server within a few seconds."
 		case "removed":
-			p.Notice = "Device removed. It can no longer use this server for DNS."
+			p.Notice = "Device removed. It can no longer use this server."
+		case "tor-on":
+			p.Notice = "Tor is switched on. The first connection can take a minute or two; reload this page to see it."
+		case "tor-off":
+			p.Notice = "Tor is switched off. Its port closes within a few seconds. DNS is not affected."
 		}
 		render(w, tmpl, p, http.StatusOK)
 	}
@@ -264,6 +269,7 @@ func newMux(cfg config) http.Handler {
 	})
 	mux.HandleFunc("/devices/add", cfg.serveAdd(tmpl))
 	mux.HandleFunc("/devices/remove", cfg.serveRemove(tmpl))
+	mux.HandleFunc("/tor", cfg.serveTor(tmpl))
 	mux.HandleFunc("GET /assets/qrcode.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		w.Header().Set("Cache-Control", "public, max-age=86400")
@@ -373,6 +379,9 @@ func (c config) buildPage(ctx context.Context) page {
 	}
 	p.Tiles = append(p.Tiles, devTile)
 
+	p.Tor = readTor(c.cfgDir, time.Now())
+	p.Tiles = append(p.Tiles, p.Tor.tile())
+
 	p.Alerts = buildAlerts(p, listErr, listErr == nil && !nftInSync(c.cfgDir, l))
 	return p
 }
@@ -396,7 +405,11 @@ func buildAlerts(p page, listErr error, nftStale bool) []alert {
 	}
 	if len(p.Bad) > 0 {
 		out = append(out, alert{Level: "warn", Title: "Some lines in allow.list were skipped.",
-			Detail: "Those devices can't use DNS until the line is fixed. See the list below."})
+			Detail: "Those devices can't use this server until the line is fixed. See the list below."})
+	}
+	if p.Tor.On && (p.Tor.State == "error" || p.Tor.State == "down") {
+		out = append(out, alert{Level: "warn", Title: "Tor is switched on but isn't running.",
+			Detail: "Only .onion sites are affected; DNS is not. See: docker compose logs tor"})
 	}
 	return out
 }

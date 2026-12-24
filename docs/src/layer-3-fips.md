@@ -33,6 +33,9 @@ DNS.
   from that set. It writes a temporary file and renames it, so the holder
   never reads half a file. An empty list writes no set at all, so the
   default-deny drops every DNS query.
+- While the [Tor switch](tor.md) is on, the same file also lets the same set
+  reach TCP 9051. A second small table (`fips_dns_tor`) resets Tor connections
+  a device already had open when you remove it.
 - The holder polls `fips.d` every 2 seconds. When a file changes it checks
   the whole rule set (`nft -c`) and only then loads it. A device you add is
   allowed within a couple of seconds; the hub never needs the Docker socket.
@@ -41,7 +44,7 @@ DNS.
 
 ## A namespace holder, so restarts never strand anything
 
-The FIPS daemon, Pi-hole and Unbound all join the namespace that
+The FIPS daemon, Pi-hole, Unbound and Tor all join the namespace that
 `fips-dns-netns` holds. The holder does nothing but keep the namespace and
 its firewall alive, so restarting or updating the daemon never leaves
 Pi-hole and Unbound behind in a namespace that no longer exists. If the
@@ -53,18 +56,17 @@ gone and exits, and its restart policy brings it back inside the new one.
 This server can't change a device's DNS. Each device's FIPS app owns that:
 
 1. Add the server as a peer: its npub and `address:21210` (UDP).
-2. Turn on the app's DNS override, pointed at the server's mesh address,
-   port 53.
+2. Add its npub under DNS provider, and under Tor node if Tor is on. (An app
+   that asks for an address wants the server's mesh address, port 53.)
 
 Then allow the device on the server. See the [Quickstart](quickstart.md).
 
 ## Honest caveats
 
-- **Fail-closed.** With the override on and the server out of reach, that
-  device's lookups fail rather than leak to local DNS. Its owner can turn the
-  override off in the app to get normal DNS back.
+- **Fail-closed.** With the DNS provider on and the server out of reach, that
+  device's lookups fail rather than leak to local DNS. Its owner can turn it off in the app to get normal DNS back.
 - **Reachability away from home.** The device has to reach the server's UDP
   port from wherever it is. A VPS is reachable; a home server is only if you
   forward UDP 21210 on the router. This is built but not tested yet.
-- **The allow list is the only access control for DNS.** Any device on it may
+- **The allow list is the only access control for DNS and Tor.** Any device on it may
   use the server, and each device's owner decides whether it does.

@@ -10,7 +10,7 @@ Every time your phone or laptop opens a website, it first asks a DNS
 server "where is example.com?". Normally your internet provider, Google
 or Cloudflare answers, so they see every site you visit.
 
-FIPS DNS puts that job on a computer you control, called **the DNS server**
+FIPS Bridge Server puts that job on a computer you control, called **the DNS server**
 (or just "the server"). Once it's running:
 
 - **Ads and trackers are blocked** on every device you add, inside apps
@@ -49,7 +49,7 @@ See [Your IP address: who sees what](your-ip.md) for the full picture.
   install it for you and asks first. On a Mac or Windows PC, install
   Docker Desktop and open it once before you start
   ([how to get Docker](https://docs.docker.com/get-docker/)).
-- **The FIPS app** on each phone or laptop you want to protect: FIPS Node on
+- **The FIPS app** on each phone or laptop you want to protect: FIPS Bridge on
   iPhone, iPad and Mac, the FIPS app on Android. The app gives each device
   its own key and owns its DNS setting.
 - **At home, no changes to your router.** Your devices link to the server's
@@ -66,7 +66,9 @@ See [Your IP address: who sees what](your-ip.md) for the full picture.
 3. **It unpacks a `fips-dns` folder** in the folder you ran it from.
    Running it again later refreshes that folder and keeps your password,
    settings, key and devices.
-4. **It asks you for a password** for the ad-block dashboard (Pi-hole).
+4. **It asks you for a password** for the ad-block dashboard (Pi-hole), and
+   **whether to turn Tor on** for `.onion` sites. The answer is no unless you
+   type `y`, and you can change it later.
 5. **It downloads the ready-made software**, or builds it if it can't.
    Then it starts a handful of small programs: the FIPS mesh node, the ad
    blocker (Pi-hole), the lookup engine (Unbound) and the dashboard.
@@ -77,7 +79,7 @@ See [Your IP address: who sees what](your-ip.md) for the full picture.
    use the dashboard instead.
 8. **It prints "Done"** and the dashboard address, `http://localhost:8080`.
 9. **You set up each device** in its FIPS app (add the server as a peer,
-   turn on the DNS override) and allow it on the server. Nothing gets DNS
+   add its npub under DNS provider) and allow it on the server. Nothing gets DNS
    from the server until it's on the allow list.
 
 The server starts again by itself whenever the computer restarts, as long
@@ -99,7 +101,7 @@ That works when:
 
 Otherwise the device can't reach the server while you're out, and because
 DNS fails closed, it can't open websites until you're home or you turn its
-DNS override off. This away-from-home setup is built but not tested yet.
+DNS provider off. This away-from-home setup is built but not tested yet.
 
 The port is FIPS's encrypted listener. It only talks to nodes that complete
 an encrypted handshake, and only devices on the allow list get DNS answers.
@@ -115,7 +117,7 @@ folder instead. The one-line uninstaller in the main README does steps 2 to
 Do these in order. Step 1 matters: if you remove the server while your
 devices are still told to use it, they can't open websites.
 
-1. **On each phone or laptop, turn off the DNS override** in the FIPS app
+1. **On each phone or laptop, turn off the DNS provider** in the FIPS app
    (and remove the server as a peer if you like).
 2. **If you turned on whole-house DNS** (`dns-lan.sh`), change your
    router's DNS setting back first, then run
@@ -143,7 +145,7 @@ reached, your devices stop looking up sites instead of quietly going back to
 your internet provider, so your lookups are never handed to someone else
 without you noticing.
 
-- **Need a device back online right now?** Turn off the DNS override in that
+- **Need a device back online right now?** Turn off the DNS provider in that
   device's FIPS app. It goes back to normal DNS straight away.
 - **Away from home?** The device may not be able to reach the server at all
   (see [Away from home](#away-from-home)).

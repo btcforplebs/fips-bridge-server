@@ -1,6 +1,6 @@
 # Your IP address: who sees what
 
-This page is the honest version. FIPS DNS moves your lookups away from
+This page is the honest version. FIPS Bridge Server moves your lookups away from
 your internet provider, Google and Cloudflare. It does **not** make you
 invisible, and it's not a VPN for your browsing. Here is who can see what.
 
@@ -10,7 +10,7 @@ IP if it runs on a rented server.
 ## What it hides
 
 This section assumes a device whose lookups really go through the server:
-its FIPS app has the DNS override on and pointed at the server. Check yours
+its app has this server as its DNS provider. Check yours
 ([Quickstart, Step 7](quickstart.md#step-7-see-the-ads-disappear)).
 
 - **Which websites your devices look up, from the network they're on.**
@@ -41,7 +41,8 @@ its FIPS app has the DNS override on and pointed at the server. Check yours
 | **The internet's DNS servers** (root, `.com` and the like, and each site's own DNS server) | The server's IP and the name being looked up. The server only tells each one as much as it needs: a root server hears `com`, not the full name. | Which device asked, or your devices' IPs |
 | **Other FIPS nodes** | The server doesn't link to any on its own; only your devices link to it. If a device's FIPS app also links to other nodes, that's the app's own setting. | Your lookups: they go over the device's direct, encrypted link to the server |
 | **Your home Wi-Fi, with whole-house DNS on** (`dns-lan.sh`) | Lookups from devices on the Wi-Fi go to the server in plain, unencrypted DNS, so anyone who can watch your home network can read them. Lookups from devices using the FIPS app still travel encrypted. | |
-| **Whoever runs the server** (you) | Every lookup from every allowed device, in the Pi-hole log | |
+| **Whoever runs the server** (you) | Every lookup from every allowed device, in the Pi-hole log. With Tor on, someone controlling the server could also see which `.onion` sites each device opens, and read pages that use plain `http://`. | |
+| **The server's internet provider, with Tor on** | That the server uses Tor | Which `.onion` sites, or which device |
 
 ## Choices that change the picture
 

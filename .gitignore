@@ -8,3 +8,7 @@ cfg/allow.list
 cfg/fips/fips.d/*.nft
 cfg/fips/fips.d/forward/
 gate/fips-dns-gate
+# The Tor switch and what the tor container says about itself.
+cfg/tor/switch
+cfg/tor/status
+cfg/tor/.*

@@ -109,6 +109,13 @@ check "nft: drop-in lists the 3 addresses" grep -qx "define fips_dns_clients = {
 check "nft: the cleaned name never reaches a rule line" bash -c "! grep -v '^#' '$tmp/fips.d/dns-allow.nft' | grep -q reboot"
 got=$(in_srv "${nftenv[@]}" "$APPLY" --applied | tr '\n' ' ')
 check "nft: --applied reads the live table" [ "$got" = "$(printf '%s\n' "$AA" "$BA" "$SA" | sort | tr '\n' ' ')" ]
+check "nft: Tor off = no rule for its port" bash -c "! grep -q 9051 '$tmp/fips.d/dns-allow.nft'"
+mkdir -p "$tmp/tor"; echo on > "$tmp/tor/switch"
+check "nft: Tor on applies, with the list unchanged" in_srv "${nftenv[@]}" "$APPLY" --once 2>/dev/null
+check "nft: Tor on opens 9051 for the listed devices only" bash -c "ip netns exec $SRV nft list table inet fips | grep 9051 | grep -q 'ip6 saddr {.*accept' && [ \$(ip netns exec $SRV nft list table inet fips | grep -c 9051) = 1 ]"
+echo off > "$tmp/tor/switch"
+check "nft: Tor off applies" in_srv "${nftenv[@]}" "$APPLY" --once 2>/dev/null
+check "nft: Tor off closes it again" bash -c "! ip netns exec $SRV nft list table inet fips | grep -q 9051"
 printf '# nobody\n' > "$tmp/allow.list"
 check "nft: empty list applies" in_srv "${nftenv[@]}" "$APPLY" --once 2>/dev/null
 check "nft: empty list = no define, nobody allowed" bash -c "! grep -q define '$tmp/fips.d/dns-allow.nft' && [ -z \"\$(ip netns exec $SRV ${nftenv[*]} $APPLY --applied)\" ]"

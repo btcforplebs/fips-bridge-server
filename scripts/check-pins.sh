@@ -619,6 +619,11 @@ unbound	network_mode	service:netns
 pihole	network_mode	service:netns
 pihole	volumes	source=pihole-config;target=/etc/pihole;type=volume;volume={}
 pihole	volumes	pihole-config:/etc/pihole
+tor	network_mode	service:netns
+tor	volumes	./cfg/tor:/etc/fips-dns-tor
+tor	volumes	source=./cfg/tor;target=/etc/fips-dns-tor;type=bind
+tor	volumes	source=tor-data;target=/var/lib/tor;type=volume;volume={}
+tor	volumes	tor-data:/var/lib/tor
 hub	ports	${HUB_BIND:-127.0.0.1}:${HUB_PORT:-8080}:8080
 hub	networks	net
 hub	volumes	./cfg:/cfg
@@ -654,7 +659,7 @@ for f in $surface_files; do
   [[ -n "$host_yaml" && "$f" == "$host_yaml" ]] && rules=$surface_allowed_host
   while IFS=$'\t' read -r s k v; do
     case "$s" in
-      netns|fips|unbound|pihole|hub|dns-lan|docs) ;;
+      netns|fips|unbound|pihole|tor|hub|dns-lan|docs) ;;
       unbound-lite) [[ "$rules" == "$surface_allowed_host" ]] || { fail "service unbound-lite belongs in $host_cf only"; continue; } ;;
       @network:net|@network:default)
         case "$k" in driver|internal|ipam|name) ;; *) fail "network ${s#@network:} sets $k, which this gate has no rule for (enable_ipv6 would give the bridge an address [::] listeners answer on)" ;; esac
@@ -676,7 +681,7 @@ done
 # kills Pi-hole and with it DNS for the whole mesh. The driver is fixed too: a
 # syslog, gelf or fluentd driver would ship every log line off the server. Raw mode
 # sees the unexpanded alias, so it checks the alias and the anchor instead.
-for s in netns fips unbound pihole hub dns-lan docs; do
+for s in netns fips unbound pihole tor hub dns-lan docs; do
   blk=$(awk -v s="$s" '$0 == "  " s ":" { a = 1; next }
                        a && /^  [^[:space:]#]/ { a = 0 }
                        a' "$loaded")
@@ -737,7 +742,7 @@ done < <(sed -nE "s/^[[:space:]]*(-[[:space:]]*)?[\"']?FTLCONF_misc_dnsmasq_line
 # Required, not just allowed: the daemon, Unbound and Pi-hole live in the
 # namespace owner's netns. Unbound listens on loopback only because that
 # loopback is Pi-hole's; Pi-hole sees fips0 only there.
-for s in fips unbound pihole; do
+for s in fips unbound pihole tor; do
   surface /dev/stdin <"$loaded" | grep -Fqx "$s	network_mode	service:netns" \
     || fail "$s must set network_mode: service:netns in the compose files the installer loads"
 done

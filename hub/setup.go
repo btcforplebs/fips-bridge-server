@@ -68,7 +68,7 @@ func runSetup(args []string, cfg config, in io.Reader, out io.Writer) int {
 
 	n, err := waitNode(cfg.cfgDir, setupNodeWait)
 	fmt.Fprintln(out)
-	fmt.Fprintln(out, "FIPS DNS: device setup")
+	fmt.Fprintln(out, "FIPS Bridge Server: device setup")
 	if err != nil {
 		fmt.Fprintln(out, "  "+err.Error())
 		fmt.Fprintln(out, "  Its ID will be on the dashboard once it is there. You can still allow devices now.")
@@ -82,9 +82,9 @@ func runSetup(args []string, cfg config, in io.Reader, out io.Writer) int {
 	}
 	fmt.Fprintf(out, "  Devices link to:          %s port %s (UDP)\n", link, cfg.udpPort)
 	fmt.Fprintln(out)
-	fmt.Fprintln(out, "On each device, in its FIPS app: add this server as a peer (the ID and address")
-	fmt.Fprintln(out, "above), then turn on the DNS override and point it at the mesh address, port 53.")
-	fmt.Fprintln(out, "Then allow the device here with its own ID, shown in its FIPS app.")
+	fmt.Fprintln(out, "On each device, in the FIPS Bridge app: add this server as a peer (the ID and")
+	fmt.Fprintln(out, "address above), then add its ID under DNS provider, and under Tor node if you")
+	fmt.Fprintln(out, "switched Tor on. Then allow the device here with its own ID, shown in the app.")
 	fmt.Fprintln(out)
 
 	added := 0
@@ -126,7 +126,7 @@ func runSetup(args []string, cfg config, in io.Reader, out io.Writer) int {
 			continue
 		}
 		added++
-		fmt.Fprintf(out, "  Allowed. %s can use this server for DNS within a few seconds.\n", upperFirst(label))
+		fmt.Fprintf(out, "  Allowed. %s can use this server within a few seconds.\n", upperFirst(label))
 	}
 	if added > 0 {
 		fmt.Fprintf(out, "%s added.\n", plural(added, "device"))

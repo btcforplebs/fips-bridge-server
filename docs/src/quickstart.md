@@ -39,7 +39,7 @@ its **allow list**.
   it up, asking for your computer password. On a Mac or Windows PC,
   install [Docker Desktop](https://docs.docker.com/get-docker/) first and
   open it once, so it's running.
-- **The FIPS app** on each device you want to protect: FIPS Node on iPhone,
+- **The FIPS app** on each device you want to protect: FIPS Bridge on iPhone,
   iPad and Mac, the FIPS app on Android.
 
 ## Step 1: Open a terminal
@@ -141,7 +141,7 @@ Don't run the download.
 
 ## Step 3: Choose a password
 
-The installer asks you for one thing:
+The installer asks you for a password:
 
 ```text
 Pick a password for your Pi-hole admin dashboard (typing is hidden):
@@ -152,7 +152,12 @@ it is what you meant. **Nothing appears on screen while you type.** No dots,
 no stars. That's normal. Write the password down: you'll use it to open the
 ad-blocking dashboard later.
 
-The installer only asks this the first time. If you run it again later,
+It then asks one yes-or-no question: **Turn Tor on?** That lets the devices
+you allow open `.onion` sites through this server. Press <kbd>Return</kbd> for
+no. You can switch it on later from the dashboard; see
+[Tor for .onion sites](tor.md).
+
+The installer only asks these the first time. If you run it again later,
 it keeps your password and settings.
 
 ## Step 4: Wait while it starts
@@ -208,6 +213,7 @@ This is your dashboard. It shows:
 - this server's ID and mesh address, with a QR code of the ID your phone's
   FIPS app can scan,
 - how devices link to it (address and UDP port),
+- the Tor switch,
 - the devices on the allow list, with **Add a device** and **Remove**,
 - links to Pi-hole and these docs.
 
@@ -225,16 +231,17 @@ folder you ran it from. Leave it there.
 
 Five steps, mostly on the device:
 
-1. **Install the FIPS app** on the device: FIPS Node on iPhone, iPad or
+1. **Install the app** on the device: FIPS Bridge on iPhone, iPad or
    Mac, the FIPS app on Android. It makes the device's own key; the app
    shows the device's ID (`npub1…`).
 2. **In the app, add this server as a peer.** Enter the server's ID
    (`npub1…`, or scan the QR code on the dashboard) and its address with
    port 21210, over UDP, such as `192.168.1.20:21210`. At home, use the
    server's address on your home network, as shown in Step 5.
-3. **In the app, turn on the DNS override** and point it at the server's
-   **mesh address** (`fd…`), port 53. Not the home-network address: the
-   mesh address.
+3. **In the app, add the server's npub under DNS provider**, and under **Tor
+   node** too if you turned Tor on. An app that asks for an address instead
+   wants the server's **mesh address** (`fd…`), port 53, not its home-network
+   address.
 4. **On the server, allow the device.** Paste the device's ID into the
    terminal setup, or into **Add a device** on the dashboard, give it a name
    and confirm. Or, in the `fips-dns` folder:
@@ -252,7 +259,7 @@ Five steps, mostly on the device:
 > reachable from wherever the device is. A VPS is; a home server is only if
 > you forward UDP port 21210 on your router to it. Otherwise the device's DNS
 > fails closed while you're out: no websites until you're back or you turn
-> its DNS override off. This is built but not tested yet.
+> its DNS provider off. This is built but not tested yet.
 
 ## Step 7: See the ads disappear
 
@@ -275,7 +282,7 @@ From here, add each of your other devices the same way (Step 6).
 
 - **You don't have to do anything.** The server starts by itself when the
   computer starts (as long as Docker does), and your devices use it as long
-  as their DNS override is on.
+  as their DNS provider is on.
 - **Your dashboard** at `http://localhost:8080` (on the server) shows
   whether DNS is answering and which devices are allowed, and lets you add
   or remove them.
@@ -291,7 +298,7 @@ From here, add each of your other devices the same way (Step 6).
 out of the device's reach. This is deliberate: when the server can't be
 reached, your devices stop looking up sites instead of quietly going back to
 your internet provider. Turn the server on (or wake it up) and wait a
-minute. To get one device back online right away, turn off the DNS override
+minute. To get one device back online right away, turn off the DNS provider
 in its FIPS app.
 
 If the computer is on but the problem continues, open a terminal on it

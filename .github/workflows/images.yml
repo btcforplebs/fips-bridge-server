@@ -1,6 +1,6 @@
 # Builds the ready-made images that installs download instead of building each
 # service on the device (docker-compose.prebuilt.yml, scripts/repin-prebuilt.sh):
-# one per folder the stack builds from, fips/, unbound/, hub/ and docs/, named
+# one per folder the stack builds from, fips/, unbound/, tor/, hub/ and docs/, named
 # by scripts/lib/prebuilt-images.sh. An image whose tag is already on ghcr.io
 # is the same build input, so only the missing ones are built.
 #
@@ -28,11 +28,14 @@ on:
     paths:
       - fips/**
       - unbound/**
+      - tor/**
       - hub/**
       - docs/**
       - scripts/lib/prebuilt-images.sh
       - scripts/test-restart-recovery.sh
       - scripts/test-mesh-e2e.sh
+      - scripts/test-tor.sh
+      - scripts/tor.sh
       - scripts/allow.sh
       - docker-compose.yml
       - docker-compose.prebuilt.yml
@@ -42,6 +45,7 @@ on:
     paths:
       - fips/**
       - unbound/**
+      - tor/**
       - hub/**
       - docs/**
       - scripts/lib/prebuilt-images.sh
@@ -228,7 +232,7 @@ jobs:
           # such name may exist. (Its progress output is no evidence either
           # way: it prints "Building 0.0s (0/0)" when there is nothing to build.)
           # Container names: fips-dns-<service>, except the daemon, fips-dns.
-          for s in netns fips unbound hub docs; do
+          for s in netns fips unbound tor hub docs; do
             if docker image inspect "fips-dns-$s" >/dev/null 2>&1; then
               echo "compose built $s on the fast path; it should only have pulled" >&2; exit 1
             fi
@@ -258,6 +262,7 @@ jobs:
           bash scripts/healthcheck.sh
           bash scripts/test-restart-recovery.sh || { docker compose logs | tail -80; exit 1; }
           bash scripts/test-mesh-e2e.sh || { docker compose logs | tail -80; exit 1; }
+          bash scripts/test-tor.sh || { docker compose logs tor netns | tail -80; exit 1; }
           docker compose down -v
 
   publish:
