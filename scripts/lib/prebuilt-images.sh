@@ -38,6 +38,32 @@ prebuilt_services() {
   esac
 }
 
+# The names this repo signs under. An attestation keeps the repo name of the day
+# it was made, for good, so an image signed before the rename only verifies
+# under the old one. Both belong to the same account. Never drop fips-dns while
+# docker-compose.prebuilt.yml pins an image signed under it.
+prebuilt_signers() { echo btcforplebs/fips-bridge-server btcforplebs/fips-dns; }
+
+# prebuilt_verify <repo@digest>: was it built and signed by this repo's prebuilt
+# images workflow, running on main? Prints the verified attestations as JSON.
+prebuilt_verify() {
+  local name out err="" log
+  log=$(mktemp)
+  for name in $(prebuilt_signers); do
+    if out=$(gh attestation verify "oci://$1" --repo "$name" \
+               --signer-workflow "$name/.github/workflows/images.yml" \
+               --source-ref refs/heads/main --format json 2>"$log"); then
+      rm -f "$log"
+      printf '%s\n' "$out"
+      return 0
+    fi
+    err+="as $name: $(cat "$log")"$'\n'
+  done
+  rm -f "$log"
+  printf '%s' "$err" >&2
+  return 1
+}
+
 prebuilt_repo() { prebuilt_services "$1" >/dev/null && echo "ghcr.io/btcforplebs/fips-dns-$1"; }
 
 fips_image_commit() {
